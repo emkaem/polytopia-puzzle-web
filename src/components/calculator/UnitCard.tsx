@@ -244,6 +244,7 @@ function UnitSelect({ value, onChange, onMouseDown, useDefenderImages }: UnitSel
       <button
         type="button"
         className="unit-select__trigger"
+        aria-label={`Select unit: ${selected?.name ?? '—'}`}
         onMouseDown={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
       >
         {selected && (

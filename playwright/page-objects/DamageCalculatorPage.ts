@@ -32,7 +32,7 @@ export class DamageCalculatorPage {
 
   /** WALL / DEF / POIS toggle button inside the defender card. */
   defenderToggle(label: 'WALL' | 'DEF' | 'POIS'): Locator {
-    return this.defenderCard.getByRole('button', { name: label })
+    return this.defenderCard.getByRole('button', { name: label, exact: true })
   }
 
   /** Attacker card cell at a 0-based index. */
