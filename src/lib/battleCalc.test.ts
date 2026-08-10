@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { UNIT_MAP } from '../data/units'
 import {
   calcDefMultiplier,
   calcRound,
@@ -12,28 +13,30 @@ import {
 const noBonusDefender = { wall: false, def: false, poisoned: false }
 const noBonusAttacker = { veteran: false, poisoned: false, stiff: false }
 
-function makeDefender(overrides: Partial<DefenderConfig> = {}): DefenderConfig {
+function makeDefender(unitId: string, overrides: Partial<DefenderConfig> = {}): DefenderConfig {
+  const u = UNIT_MAP[unitId]
   return {
-    unitId: 'warrior',
-    name: 'Warrior',
-    currentHp: 10,
-    maxHp: 10,
-    attack: 2,
-    defence: 2,
+    unitId: u.id,
+    name: u.name,
+    currentHp: u.maxHealth,
+    maxHp: u.maxHealth,
+    attack: u.attack,
+    defence: u.defence,
     bonuses: { ...noBonusDefender },
     ...overrides,
   }
 }
 
-function makeAttacker(overrides: Partial<AttackerConfig> = {}): AttackerConfig {
+function makeAttacker(unitId: string, overrides: Partial<AttackerConfig> = {}): AttackerConfig {
+  const u = UNIT_MAP[unitId]
   return {
     id: 'a1',
-    unitId: 'warrior',
-    name: 'Warrior',
-    currentHp: 10,
-    maxHp: 10,
-    attack: 2,
-    defence: 2,
+    unitId: u.id,
+    name: u.name,
+    currentHp: u.maxHealth,
+    maxHp: u.maxHealth,
+    attack: u.attack,
+    defence: u.defence,
     bonuses: { ...noBonusAttacker },
     ...overrides,
   }
@@ -80,56 +83,56 @@ describe('calcRound', () => {
     // total = 4
     // dmgToDefender = round((2/4) * 2 * 4.5) = round(2.25) = 2  -- wait, let me recalc
     // Actually: round(0.5 * 2 * 4.5) = round(4.5 + 1e-10) = 5
-    const attacker = makeAttacker()
-    const defender = makeDefender()
+    const attacker = makeAttacker('warrior')
+    const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
     expect(result.dmgToDefender).toBe(5)
     expect(result.dmgToAttacker).toBe(5)
   })
 
   it('weakened attacker deals less damage', () => {
-    const attacker = makeAttacker()
-    const defender = makeDefender()
+    const attacker = makeAttacker('warrior')
+    const defender = makeDefender('warrior')
     const fullResult = calcRound(10, attacker, 10, defender)
     const weakResult = calcRound(5, attacker, 10, defender)
     expect(weakResult.dmgToDefender).toBeLessThan(fullResult.dmgToDefender)
   })
 
   it('WALL bonus reduces damage to defender (2 out of 10 HP)', () => {
-    const defender = makeDefender({ bonuses: { wall: true, def: false, poisoned: false } })
-    const result = calcRound(10, makeAttacker(), 10, defender)
+    const defender = makeDefender('warrior', { bonuses: { wall: true, def: false, poisoned: false } })
+    const result = calcRound(10, makeAttacker('warrior'), 10, defender)
     expect(result.dmgToDefender).toBe(2)
   })
 
   it('DEF bonus reduces damage to defender (4 out of 10 HP)', () => {
-    const defender = makeDefender({ bonuses: { wall: false, def: true, poisoned: false } })
-    const result = calcRound(10, makeAttacker(), 10, defender)
+    const defender = makeDefender('warrior', { bonuses: { wall: false, def: true, poisoned: false } })
+    const result = calcRound(10, makeAttacker('warrior'), 10, defender)
     expect(result.dmgToDefender).toBe(4)
   })
 
   it('veteran attacker at full health (15/15) deals same damage as non-veteran (10/10)', () => {
-    const veteran = makeAttacker({ maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
-    const result = calcRound(15, veteran, 10, makeDefender())
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
+    const result = calcRound(15, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(5)
   })
 
   it('veteran attacker not at max health (10/15) deals less damage (4 HP)', () => {
-    const veteran = makeAttacker({ maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
-    const result = calcRound(10, veteran, 10, makeDefender())
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
+    const result = calcRound(10, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(4)
   })
 
   it('stiff attacker takes 0 retaliation', () => {
-    const attacker = makeAttacker({ bonuses: { veteran: false, poisoned: false, stiff: true } })
-    const defender = makeDefender()
+    const attacker = makeAttacker('warrior', { bonuses: { veteran: false, poisoned: false, stiff: true } })
+    const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
     expect(result.dmgToAttacker).toBe(0)
     expect(result.dmgToDefender).toBeGreaterThan(0)
   })
 
   it('returns 0 damage when defender is already dead', () => {
-    const attacker = makeAttacker()
-    const defender = makeDefender()
+    const attacker = makeAttacker('warrior')
+    const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 0, defender)
     expect(result.dmgToDefender).toBe(0)
     expect(result.dmgToAttacker).toBe(0)
@@ -140,8 +143,8 @@ describe('calcRound', () => {
     // defenceForce = (10/10) * 2 * 1.0 = 2  → dmgToDefender = round(2/4 * 2 * 4.5) = 5
     // For retaliation: atkDefForce = (10/10) * 1 * 1.0 = 1, atkAtkForce = (10/10) * 2 = 2
     // total = 3 → dmgToAttacker = round(2/3 * 2 * 4.5) = round(6) = 6
-    const archer = makeAttacker({ unitId: 'archer', name: 'Archer', defence: 1 })
-    const defender = makeDefender()
+    const archer = makeAttacker('archer')
+    const defender = makeDefender('warrior')
     const result = calcRound(10, archer, 10, defender)
     expect(result.dmgToDefender).toBe(5)
     expect(result.dmgToAttacker).toBe(6)
@@ -152,15 +155,15 @@ describe('calcRound', () => {
 
 describe('simulateBattle', () => {
   it('returns one result per attacker', () => {
-    const attackers = [makeAttacker({ id: 'a1' }), makeAttacker({ id: 'a2' })]
-    const defender = makeDefender()
+    const attackers = [makeAttacker('warrior', { id: 'a1' }), makeAttacker('warrior', { id: 'a2' })]
+    const defender = makeDefender('warrior')
     const results = simulateBattle(attackers, defender)
     expect(results).toHaveLength(2)
   })
 
   it('second attacker sees defender HP reduced by first attack', () => {
-    const attackers = [makeAttacker({ id: 'a1' }), makeAttacker({ id: 'a2' })]
-    const defender = makeDefender()
+    const attackers = [makeAttacker('warrior', { id: 'a1' }), makeAttacker('warrior', { id: 'a2' })]
+    const defender = makeDefender('warrior')
     const results = simulateBattle(attackers, defender)
 
     // Defender HP after round 1 should equal the starting HP for round 2's calculation
@@ -173,9 +176,9 @@ describe('simulateBattle', () => {
   it('defender dying in round 1 means round 2 has 0 damage', () => {
     // Use a very powerful attacker to one-shot the defender
     // Warrior attack 10 vs Warrior 10 HP: won't one-shot, so let's use a minimal HP defender
-    const attacker = makeAttacker({ attack: 10 })
-    const defender = makeDefender({ currentHp: 1, maxHp: 10 })
-    const results = simulateBattle([attacker, makeAttacker({ id: 'a2' })], defender)
+    const attacker = makeAttacker('warrior', { attack: 10 })
+    const defender = makeDefender('warrior', { currentHp: 1 })
+    const results = simulateBattle([attacker, makeAttacker('warrior', { id: 'a2' })], defender)
 
     expect(results[0].defenderHpAfter).toBe(0)
     expect(results[1].dmgToDefender).toBe(0)
@@ -183,23 +186,23 @@ describe('simulateBattle', () => {
   })
 
   it('defenderHpAfter is never negative', () => {
-    const attacker = makeAttacker({ attack: 100 })
-    const defender = makeDefender()
+    const attacker = makeAttacker('warrior', { attack: 100 })
+    const defender = makeDefender('warrior')
     const results = simulateBattle([attacker], defender)
     expect(results[0].defenderHpAfter).toBeGreaterThanOrEqual(0)
   })
 
   it('attackerHpAfter is never negative', () => {
-    const attacker = makeAttacker({ defence: 0.1 })
-    const defender = makeDefender({ attack: 100 })
+    const attacker = makeAttacker('warrior', { defence: 0.1 })
+    const defender = makeDefender('warrior', { attack: 100 })
     const results = simulateBattle([attacker], defender)
     expect(results[0].attackerHpAfter).toBeGreaterThanOrEqual(0)
   })
 
   it('order matters: swapping attackers changes results', () => {
-    const warrior = makeAttacker({ id: 'w', unitId: 'warrior', attack: 2, defence: 2 })
-    const archer = makeAttacker({ id: 'a', unitId: 'archer', attack: 2, defence: 1 })
-    const defender = makeDefender()
+    const warrior = makeAttacker('warrior', { id: 'w' })
+    const archer = makeAttacker('archer', { id: 'a' })
+    const defender = makeDefender('warrior')
 
     const resultsWA = simulateBattle([warrior, archer], defender)
     const resultsAW = simulateBattle([archer, warrior], defender)
