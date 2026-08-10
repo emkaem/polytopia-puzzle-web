@@ -95,12 +95,28 @@ describe('calcRound', () => {
     expect(weakResult.dmgToDefender).toBeLessThan(fullResult.dmgToDefender)
   })
 
-  it('WALL bonus significantly reduces damage to defender', () => {
-    const attacker = makeAttacker()
+  it('WALL bonus reduces damage to defender (2 out of 10 HP)', () => {
     const defender = makeDefender({ bonuses: { wall: true, def: false, poisoned: false } })
-    const normalResult = calcRound(10, attacker, 10, makeDefender())
-    const wallResult = calcRound(10, attacker, 10, defender)
-    expect(wallResult.dmgToDefender).toBeLessThan(normalResult.dmgToDefender)
+    const result = calcRound(10, makeAttacker(), 10, defender)
+    expect(result.dmgToDefender).toBe(2)
+  })
+
+  it('DEF bonus reduces damage to defender (4 out of 10 HP)', () => {
+    const defender = makeDefender({ bonuses: { wall: false, def: true, poisoned: false } })
+    const result = calcRound(10, makeAttacker(), 10, defender)
+    expect(result.dmgToDefender).toBe(4)
+  })
+
+  it('veteran attacker at full health (15/15) deals same damage as non-veteran (10/10)', () => {
+    const veteran = makeAttacker({ maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
+    const result = calcRound(15, veteran, 10, makeDefender())
+    expect(result.dmgToDefender).toBe(5)
+  })
+
+  it('veteran attacker not at max health (10/15) deals less damage (4 HP)', () => {
+    const veteran = makeAttacker({ maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
+    const result = calcRound(10, veteran, 10, makeDefender())
+    expect(result.dmgToDefender).toBe(4)
   })
 
   it('stiff attacker takes 0 retaliation', () => {

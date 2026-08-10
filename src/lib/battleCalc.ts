@@ -36,7 +36,6 @@ export interface AttackerBonuses {
 
 export interface DefenderConfig {
   unitId: string
-  /** Display name */
   name: string
   currentHp: number
   maxHp: number
@@ -48,7 +47,6 @@ export interface DefenderConfig {
 export interface AttackerConfig {
   id: string
   unitId: string
-  /** Display name */
   name: string
   currentHp: number
   maxHp: number
