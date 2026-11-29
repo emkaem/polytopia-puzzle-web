@@ -23,13 +23,18 @@ interface UnitGridProps {
   onPick: (unitId: string) => void
   disabled: boolean
   useDefenderImage?: boolean
+  excludeZeroAttack?: boolean
 }
 
-function UnitGrid({ onPick, disabled, useDefenderImage }: UnitGridProps) {
+function UnitGrid({ onPick, disabled, useDefenderImage, excludeZeroAttack }: UnitGridProps) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('all')
 
-  const visibleUnits =
-    activeFilter === 'all' ? UNITS : UNITS.filter((u) => u.tribe === activeFilter)
+  const filteredUnits = activeFilter === 'all'
+    ? UNITS
+    : UNITS.filter((u) => u.tribe === activeFilter)
+  const visibleUnits = excludeZeroAttack
+    ? filteredUnits.filter((u) => u.attack > 0)
+    : filteredUnits
 
   return (
     <>
@@ -82,7 +87,7 @@ export function UnitPickerPanel({ onPickAttacker, onPickDefender, attackerDisabl
               <span className="unit-picker__cap-hint">Maximum reached ({30})</span>
             )}
           </div>
-          <UnitGrid onPick={onPickAttacker} disabled={attackerDisabled} />
+          <UnitGrid onPick={onPickAttacker} disabled={attackerDisabled} excludeZeroAttack />
         </div>
 
         {/* Divider */}

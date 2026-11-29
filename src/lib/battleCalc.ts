@@ -1,3 +1,5 @@
+import { UNIT_MAP } from '../data/units'
+
 /**
  * Polytopia v116 damage formula — pure TypeScript, no React dependency.
  *
@@ -25,13 +27,12 @@ export interface DefenderBonuses {
 export interface AttackerBonuses {
   /** Veteran — maxHP +5 */
   veteran: boolean
-  /** Poisoned — own defMultiplier × 0.5 (affects retaliation taken) */
-  poisoned: boolean
-  /**
-   * Stiff — attacker does NOT take retaliation damage.
-   * Used for Archer in Range mode (archers can't counter melee attacks).
-   */
-  stiff: boolean
+  /** Ranged mode — the defender deals no retaliation damage */
+  ranged: boolean
+  /** Splash attack — attack result is divided by 2 */
+  splash: boolean
+  /** Explosion attack — attack result is divided by 2 */
+  explode: boolean
 }
 
 export interface DefenderConfig {
@@ -64,6 +65,8 @@ export interface RoundResult {
   defenderHpAfter: number
   /** Attacker HP remaining after this round (clamped to ≥ 0) */
   attackerHpAfter: number
+  /** Reason retaliation was prevented, or null when retaliation occurred */
+  retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | 'no-attack' | null
 }
 
 // ── Internal helpers ───────────────────────────────────────────────────────
@@ -79,15 +82,10 @@ function polyRound(x: number): number {
  * Calculate the effective defence multiplier for a unit.
  * WALL takes priority over DEF. POISON halves whatever multiplier is active.
  */
-export function calcDefMultiplier(bonuses: DefenderBonuses | AttackerBonuses): number {
-  const isDefender = 'wall' in bonuses
+export function calcDefMultiplier(bonuses: DefenderBonuses): number {
   let multiplier = 1.0
-
-  if (isDefender) {
-    const db = bonuses as DefenderBonuses
-    if (db.wall) multiplier = 4.0
-    else if (db.def) multiplier = 1.5
-  }
+  if (bonuses.wall) multiplier = 4.0
+  else if (bonuses.def) multiplier = 1.5
 
   if (bonuses.poisoned) multiplier *= 0.5
 
@@ -104,13 +102,13 @@ export function calcDefMultiplier(bonuses: DefenderBonuses | AttackerBonuses): n
  */
 export function calcRound(
   attackerCurrentHp: number,
-  attacker: Pick<AttackerConfig, 'attack' | 'defence' | 'maxHp' | 'bonuses'>,
+  attacker: Pick<AttackerConfig, 'unitId' | 'attack' | 'defence' | 'maxHp' | 'bonuses'>,
   defenderCurrentHp: number,
-  defender: Pick<DefenderConfig, 'attack' | 'defence' | 'maxHp' | 'bonuses'>,
-): { dmgToDefender: number; dmgToAttacker: number } {
+  defender: Pick<DefenderConfig, 'unitId' | 'attack' | 'defence' | 'maxHp' | 'bonuses'>,
+): { dmgToDefender: number; dmgToAttacker: number; retaliationReason: RoundResult['retaliationReason'] } {
   // If defender is already dead, no combat
   if (defenderCurrentHp <= 0) {
-    return { dmgToDefender: 0, dmgToAttacker: 0 }
+    return { dmgToDefender: 0, dmgToAttacker: 0, retaliationReason: 'killed' }
   }
 
   const defMultiplier = calcDefMultiplier(defender.bonuses)
@@ -119,19 +117,37 @@ export function calcRound(
   const defenceForce = (defenderCurrentHp / defender.maxHp) * defender.defence * defMultiplier
   const totalDamage = attackForce + defenceForce
 
-  const dmgToDefender = polyRound((attackForce / totalDamage) * attacker.attack * 4.5)
+  const attackResult = polyRound((attackForce / totalDamage) * attacker.attack * 4.5)
+  const dmgToDefender = attacker.bonuses.splash || attacker.bonuses.explode
+    ? attackResult / 2
+    : attackResult
 
-  let dmgToAttacker = 0
-  if (!attacker.bonuses.stiff) {
-    // Attacker's own defence multiplier (for retaliation damage calculation)
-    const atkDefMultiplier = calcDefMultiplier(attacker.bonuses)
-    const atkDefenceForce = (attackerCurrentHp / attacker.maxHp) * attacker.defence * atkDefMultiplier
-    const atkAttackForce = (defenderCurrentHp / defender.maxHp) * defender.attack
-    const atkTotalDamage = atkAttackForce + atkDefenceForce
-    dmgToAttacker = polyRound((atkAttackForce / atkTotalDamage) * defender.attack * 4.5)
+  if (dmgToDefender >= defenderCurrentHp) {
+    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'killed' }
   }
 
-  return { dmgToDefender, dmgToAttacker }
+  if (attacker.bonuses.ranged) {
+    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'ranged' }
+  }
+
+  if (UNIT_MAP[defender.unitId]?.skills.includes('stiff')) {
+    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'stiff' }
+  }
+
+  if (UNIT_MAP[attacker.unitId]?.skills.includes('surprise')) {
+    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'surprise' }
+  }
+
+  if (defender.attack <= 0) {
+    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'no-attack' }
+  }
+
+  const atkAttackForce = (defenderCurrentHp / defender.maxHp) * defender.attack
+  const atkDefenceForce = (attackerCurrentHp / attacker.maxHp) * attacker.defence
+  const atkTotalDamage = atkAttackForce + atkDefenceForce
+  const dmgToAttacker = polyRound((atkAttackForce / atkTotalDamage) * defender.attack * 4.5)
+
+  return { dmgToDefender, dmgToAttacker, retaliationReason: null }
 }
 
 /**
@@ -156,10 +172,11 @@ export function simulateBattle(
         dmgToAttacker: 0,
         defenderHpAfter: 0,
         attackerHpAfter: attacker.currentHp,
+        retaliationReason: 'killed',
       }
     }
 
-    const { dmgToDefender, dmgToAttacker } = calcRound(
+    const { dmgToDefender, dmgToAttacker, retaliationReason } = calcRound(
       attacker.currentHp,
       attacker,
       defenderHp,
@@ -174,6 +191,7 @@ export function simulateBattle(
       dmgToAttacker,
       defenderHpAfter: defenderHp,
       attackerHpAfter,
+      retaliationReason,
     }
   })
 }

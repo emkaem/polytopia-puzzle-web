@@ -11,7 +11,7 @@ import {
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 const noBonusDefender = { wall: false, def: false, poisoned: false }
-const noBonusAttacker = { veteran: false, poisoned: false, stiff: false }
+const noBonusAttacker = { veteran: false, ranged: false, splash: false, explode: false }
 
 function makeDefender(unitId: string, overrides: Partial<DefenderConfig> = {}): DefenderConfig {
   const u = UNIT_MAP[unitId]
@@ -111,23 +111,69 @@ describe('calcRound', () => {
   })
 
   it('veteran attacker at full health (15/15) deals same damage as non-veteran (10/10)', () => {
-    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, ranged: false, splash: false, explode: false } })
     const result = calcRound(15, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(5)
   })
 
   it('veteran attacker not at max health (10/15) deals less damage (4 HP)', () => {
-    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, poisoned: false, stiff: false } })
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, ranged: false, splash: false, explode: false } })
     const result = calcRound(10, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(4)
   })
 
-  it('stiff attacker takes 0 retaliation', () => {
-    const attacker = makeAttacker('warrior', { bonuses: { veteran: false, poisoned: false, stiff: true } })
+  it('ranged attacker takes 0 retaliation', () => {
+    const attacker = makeAttacker('archer', { bonuses: { veteran: false, ranged: true, splash: false, explode: false } })
     const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
     expect(result.dmgToAttacker).toBe(0)
+    expect(result.retaliationReason).toBe('ranged')
     expect(result.dmgToDefender).toBeGreaterThan(0)
+  })
+
+  it('killing the defender prevents retaliation', () => {
+    const attacker = makeAttacker('warrior', { attack: 10 })
+    const defender = makeDefender('warrior', { currentHp: 1, maxHp: 10 })
+    const result = calcRound(10, attacker, 1, defender)
+    expect(result.dmgToDefender).toBeGreaterThanOrEqual(1)
+    expect(result.dmgToAttacker).toBe(0)
+    expect(result.retaliationReason).toBe('killed')
+  })
+
+  it('a defender with Stiff prevents retaliation', () => {
+    const attacker = makeAttacker('warrior')
+    const defender = makeDefender('moth')
+    const result = calcRound(10, attacker, 10, defender)
+    expect(result.dmgToAttacker).toBe(0)
+    expect(result.retaliationReason).toBe('stiff')
+  })
+
+  it('a Surprise attacker prevents retaliation', () => {
+    const attacker = makeAttacker('dagger')
+    const defender = makeDefender('warrior')
+    const result = calcRound(10, attacker, 10, defender)
+    expect(result.dmgToAttacker).toBe(0)
+    expect(result.retaliationReason).toBe('surprise')
+  })
+
+  it('Splash halves the rounded attack result without rounding', () => {
+    const attacker = makeAttacker('exida', {
+      bonuses: { veteran: false, ranged: false, splash: true, explode: false },
+    })
+    const defender = makeDefender('warrior')
+    const normalAttacker = { ...attacker, bonuses: { veteran: false, ranged: false, splash: false, explode: false } }
+    const normal = calcRound(10, normalAttacker, 10, defender)
+    const splashing = calcRound(10, attacker, 10, defender)
+    expect(splashing.dmgToDefender).toBe(normal.dmgToDefender / 2)
+  })
+
+  it('Explosion halves the rounded attack result without rounding', () => {
+    const attacker = makeAttacker('doomux', {
+      bonuses: { veteran: false, ranged: false, splash: false, explode: true },
+    })
+    const defender = makeDefender('warrior')
+    const result = calcRound(10, attacker, 10, defender)
+    expect(result.dmgToDefender).toBe(3.5)
   })
 
   it('returns 0 damage when defender is already dead', () => {

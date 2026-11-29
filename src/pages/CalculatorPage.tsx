@@ -15,7 +15,7 @@ function makeDefaultAttacker(unitId?: string): AttackerConfig {
     unitId: unit.id, name: unit.name,
     currentHp: unit.maxHealth, maxHp: unit.maxHealth,
     attack: unit.attack, defence: unit.defence,
-    bonuses: { veteran: false, poisoned: false, stiff: false },
+    bonuses: { veteran: false, ranged: false, splash: false, explode: false },
   }
 }
 

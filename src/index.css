@@ -852,6 +852,20 @@ a:hover {
   color: var(--color-accent);
 }
 
+.unit-card__skill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 /* ── Attacker list ────────────────────────────────────────────────────────── */
 
 .attacker-list {

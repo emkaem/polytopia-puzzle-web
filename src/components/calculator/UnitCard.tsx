@@ -38,6 +38,9 @@ export function UnitCard(props: UnitCardProps) {
   function handleUnitChange(unitId: string) {
     const unit = UNIT_MAP[unitId]
     if (!unit) return
+    const hasRanged = unit.skills.includes('ranged')
+    const hasSplash = unit.skills.includes('splash')
+    const hasExplode = unit.skills.includes('explode')
     const newMaxHp = isDefender
       ? unit.maxHealth
       : unit.maxHealth + ((attackerConfig!.bonuses.veteran) ? 5 : 0)
@@ -64,7 +67,9 @@ export function UnitCard(props: UnitCardProps) {
         defence: unit.defence,
         bonuses: {
           ...(config as AttackerConfig).bonuses,
-          stiff: unit.id === 'archer' ? (config as AttackerConfig).bonuses.stiff : false,
+          ranged: hasRanged ? (config as AttackerConfig).bonuses.ranged : false,
+          splash: hasSplash ? (config as AttackerConfig).bonuses.splash : false,
+          explode: hasExplode ? (config as AttackerConfig).bonuses.explode : false,
         },
       } as AttackerConfig)
     }
@@ -100,7 +105,12 @@ export function UnitCard(props: UnitCardProps) {
   // ── Render ───────────────────────────────────────────────────────────────
 
   const unitDef = UNIT_MAP[config.unitId]
-  const isArcher = config.unitId === 'archer'
+  const hasRanged = !!unitDef?.skills.includes('ranged')
+  const hasSplash = !!unitDef?.skills.includes('splash')
+  const hasExplode = !!unitDef?.skills.includes('explode')
+  const hasStiff = !!unitDef?.skills.includes('stiff')
+  const hasSurprise = !!unitDef?.skills.includes('surprise')
+  const isStatic = !!unitDef?.skills.includes('static')
 
   return (
     <div className={`unit-card unit-card--${role}`}>
@@ -149,6 +159,7 @@ export function UnitCard(props: UnitCardProps) {
             onChange={handleUnitChange}
             onMouseDown={(e) => e.stopPropagation()}
             useDefenderImages={isDefender}
+            excludeZeroAttack={!isDefender}
           />
           <div className="unit-card__stats">
             <span className="unit-card__stat" title="Attack">⚔ {unitDef?.attack ?? config.attack}</span>
@@ -184,24 +195,43 @@ export function UnitCard(props: UnitCardProps) {
           {isDefender ? (
             <>
               <Toggle label="WALL" title="Behind city wall (×4 defence)"  checked={defenderConfig!.bonuses.wall}     onChange={(v) => handleDefenderBonusChange('wall', v)} />
-              <Toggle label="DEF"  title="Fortified (×1.5 defence)"       checked={defenderConfig!.bonuses.def}      onChange={(v) => handleDefenderBonusChange('def', v)} />
+              <Toggle label="FORT" title="Fortified or standard defence bonus: forest, mountain, ocean, or city (×1.5 defence)" checked={defenderConfig!.bonuses.def} onChange={(v) => handleDefenderBonusChange('def', v)} />
               <Toggle label="POIS" title="Poisoned (×0.5 defence)"        checked={defenderConfig!.bonuses.poisoned} onChange={(v) => handleDefenderBonusChange('poisoned', v)} />
             </>
           ) : (
             <>
-              <Toggle label="VET"  title="Veteran (+5 max HP)"            checked={attackerConfig!.bonuses.veteran}  onChange={(v) => handleAttackerBonusChange('veteran', v)} />
-              <Toggle label="POIS" title="Poisoned (×0.5 own defence)"    checked={attackerConfig!.bonuses.poisoned} onChange={(v) => handleAttackerBonusChange('poisoned', v)} />
-              {isArcher && (
+              {!isStatic && (
+                <Toggle label="VETERAN" title="Veteran (+5 max HP)" checked={attackerConfig!.bonuses.veteran} onChange={(v) => handleAttackerBonusChange('veteran', v)} />
+              )}
+              {hasRanged && (
                 <Toggle
-                  label={attackerConfig!.bonuses.stiff ? 'RANGE' : 'MELEE'}
-                  title={attackerConfig!.bonuses.stiff ? 'Range — no retaliation' : 'Melee — takes retaliation'}
-                  checked={attackerConfig!.bonuses.stiff}
-                  onChange={(v) => handleAttackerBonusChange('stiff', v)}
+                  label={attackerConfig!.bonuses.ranged ? 'RANGE' : 'MELEE'}
+                  title={attackerConfig!.bonuses.ranged ? 'Ranged attack — defender deals no retaliation' : 'Melee attack — defender deals retaliation'}
+                  checked={attackerConfig!.bonuses.ranged}
+                  onChange={(v) => handleAttackerBonusChange('ranged', v)}
                   activeClass="unit-card__toggle--range"
+                />
+              )}
+              {hasSplash && (
+                <Toggle
+                  label="SPLASH"
+                  title="Splash damage — attack result is divided by 2 without rounding"
+                  checked={attackerConfig!.bonuses.splash}
+                  onChange={(v) => handleAttackerBonusChange('splash', v)}
+                />
+              )}
+              {hasExplode && (
+                <Toggle
+                  label="EXPLODE"
+                  title="Explosion damage — attack result is divided by 2 without rounding"
+                  checked={attackerConfig!.bonuses.explode}
+                  onChange={(v) => handleAttackerBonusChange('explode', v)}
                 />
               )}
             </>
           )}
+          {isDefender && hasStiff && <span className="unit-card__skill" title="Stiff — this defending unit deals no retaliation">STIFF</span>}
+          {!isDefender && hasSurprise && <span className="unit-card__skill" title="Surprise — defending units deal no retaliation">SURPRISE</span>}
         </div>
       </div>
     </div>
@@ -215,9 +245,10 @@ interface UnitSelectProps {
   onChange: (id: string) => void
   onMouseDown?: (e: React.MouseEvent) => void
   useDefenderImages?: boolean
+  excludeZeroAttack?: boolean
 }
 
-function UnitSelect({ value, onChange, onMouseDown, useDefenderImages }: UnitSelectProps) {
+function UnitSelect({ value, onChange, onMouseDown, useDefenderImages, excludeZeroAttack }: UnitSelectProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -256,7 +287,7 @@ function UnitSelect({ value, onChange, onMouseDown, useDefenderImages }: UnitSel
 
       {open && (
         <div className="unit-select__dropdown">
-          {UNITS.map((u) => (
+          {UNITS.filter((u) => !excludeZeroAttack || u.attack > 0).map((u) => (
             <button
               key={u.id}
               type="button"
