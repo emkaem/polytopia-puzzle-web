@@ -27,7 +27,6 @@ export function RoundStrip({ round, attacker, defHpBefore, defenderMaxHp, skippe
     ranged: 'ranged',
     stiff: 'stiff',
     surprise: 'surprise',
-    'no-attack': 'no attack',
   }
   const noRetaliationLabel = round.retaliationReason
     ? retaliationLabels[round.retaliationReason]

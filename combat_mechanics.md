@@ -15,10 +15,7 @@ Each unit has two damage stats:
 
 The attack and defence stats are not the final damage values. The final amount of damage is usually larger than either stat. For example, a full-health Warrior has both attack 2 and defence 2, but it can deal 5 or more damage with an attack.
 
-The defender's defence stat also affects how much damage the defending unit takes. By contrast:
-
-- The attacker's defence stat is irrelevant to damage dealt to the defender.
-- The defending unit's attack stat is irrelevant to the defender's incoming damage.
+The defender's defence stat also affects how much damage the defending unit takes. The attacker's defence stat and the defending unit's attack stat are irrelevant to the direct attack and retaliation formulas.
 
 For example, a Rider with defence 1 takes much more damage from the same attack than a Defender with defence 3.
 
@@ -143,7 +140,7 @@ The formula is a health-weighted calculation:
 
 `defenceBonus` affects `defenceForce`, not `defenceResult` directly. The article explicitly warns that a 2-defence unit with a `1.5` defence bonus takes the same incoming damage as a 3-defence unit with no defence bonus. Its retaliation does not equal the retaliation of a 3-attack unit attacking a 2-defence unit without a bonus.
 
-For retaliation, the roles are reversed by using the defender's attack against the attacker and the attacker's defence against the defender. The defender's incoming damage bonus is not automatically carried over unless it is also the defending unit's own relevant terrain/city bonus.
+Retaliation uses the same attack force, defence force and total as the incoming damage calculation. It uses the defender's defence stat and defence bonus, not the defender's attack stat or the attacker's defence stat. No retaliation occurs in the circumstances listed below.
 
 ## Splash damage and explosions
 

@@ -68,7 +68,7 @@ export interface RoundResult {
   /** Attacker HP remaining after this round (clamped to ≥ 0) */
   attackerHpAfter: number
   /** Reason retaliation was prevented, or null when retaliation occurred */
-  retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | 'no-attack' | null
+  retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | null
 }
 
 // ── Internal helpers ───────────────────────────────────────────────────────
@@ -140,14 +140,7 @@ export function calcRound(
     return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'surprise' }
   }
 
-  if (defender.attack <= 0) {
-    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'no-attack' }
-  }
-
-  const atkAttackForce = (defenderCurrentHp / defender.maxHp) * defender.attack
-  const atkDefenceForce = (attackerCurrentHp / attacker.maxHp) * attacker.defence
-  const atkTotalDamage = atkAttackForce + atkDefenceForce
-  const dmgToAttacker = polyRound((atkAttackForce / atkTotalDamage) * defender.attack * 4.5)
+  const dmgToAttacker = polyRound((defenceForce / totalDamage) * defender.defence * 4.5)
 
   return { dmgToDefender, dmgToAttacker, retaliationReason: null }
 }

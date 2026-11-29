@@ -81,8 +81,7 @@ describe('calcRound', () => {
     // attackForce = (10/10) * 2 = 2
     // defenceForce = (10/10) * 2 * 1.0 = 2
     // total = 4
-    // dmgToDefender = round((2/4) * 2 * 4.5) = round(2.25) = 2  -- wait, let me recalc
-    // Actually: round(0.5 * 2 * 4.5) = round(4.5 + 1e-10) = 5
+    // Both results are round((2/4) * 2 * 4.5) = 5.
     const attacker = makeAttacker('warrior')
     const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
@@ -102,12 +101,28 @@ describe('calcRound', () => {
     const defender = makeDefender('warrior', { bonuses: { wall: true, def: false, poisoned: false } })
     const result = calcRound(10, makeAttacker('warrior'), 10, defender)
     expect(result.dmgToDefender).toBe(2)
+    expect(result.dmgToAttacker).toBe(7)
   })
 
   it('DEF bonus reduces damage to defender (4 out of 10 HP)', () => {
     const defender = makeDefender('warrior', { bonuses: { wall: false, def: true, poisoned: false } })
     const result = calcRound(10, makeAttacker('warrior'), 10, defender)
     expect(result.dmgToDefender).toBe(4)
+  })
+
+  it('uses the defender’s health and poisoned defence bonus for retaliation', () => {
+    const attacker = makeAttacker('warrior')
+    const defender = makeDefender('warrior', { bonuses: { wall: true, def: false, poisoned: true } })
+    expect(calcRound(10, attacker, 10, defender).dmgToAttacker).toBe(6)
+    expect(calcRound(10, attacker, 7, makeDefender('warrior')).dmgToAttacker).toBe(4)
+  })
+
+  it('ignores the defender attack and attacker defence when calculating retaliation', () => {
+    const attacker = makeAttacker('warrior', { defence: 0.1 })
+    const defender = makeDefender('warrior', { attack: 0 })
+    const result = calcRound(10, attacker, 10, defender)
+    expect(result.dmgToAttacker).toBe(5)
+    expect(result.retaliationReason).toBeNull()
   })
 
   it('veteran attacker at full health (15/15) deals same damage as non-veteran (10/10)', () => {
@@ -184,16 +199,12 @@ describe('calcRound', () => {
     expect(result.dmgToAttacker).toBe(0)
   })
 
-  it('Archer (DEF 1) vs Warrior (DEF 2): archer deals 5 HP, takes 6 HP retaliation', () => {
-    // attackForce  = (10/10) * 2 = 2
-    // defenceForce = (10/10) * 2 * 1.0 = 2  → dmgToDefender = round(2/4 * 2 * 4.5) = 5
-    // For retaliation: atkDefForce = (10/10) * 1 * 1.0 = 1, atkAtkForce = (10/10) * 2 = 2
-    // total = 3 → dmgToAttacker = round(2/3 * 2 * 4.5) = round(6) = 6
+  it('Archer vs Warrior: both deal 5 HP despite the Archer’s lower defence', () => {
     const archer = makeAttacker('archer')
     const defender = makeDefender('warrior')
     const result = calcRound(10, archer, 10, defender)
     expect(result.dmgToDefender).toBe(5)
-    expect(result.dmgToAttacker).toBe(6)
+    expect(result.dmgToAttacker).toBe(5)
   })
 })
 
@@ -239,10 +250,10 @@ describe('simulateBattle', () => {
   })
 
   it('attackerHpAfter is never negative', () => {
-    const attacker = makeAttacker('warrior', { defence: 0.1 })
-    const defender = makeDefender('warrior', { attack: 100 })
+    const attacker = makeAttacker('warrior')
+    const defender = makeDefender('giant')
     const results = simulateBattle([attacker], defender)
-    expect(results[0].attackerHpAfter).toBeGreaterThanOrEqual(0)
+    expect(results[0].attackerHpAfter).toBe(0)
   })
 
   it('order matters: swapping attackers changes results', () => {
@@ -260,8 +271,6 @@ describe('simulateBattle', () => {
     // At minimum, second round dmgToDefender should differ
     const dmg2WA = resultsWA[1].dmgToDefender
     const dmg2AW = resultsAW[1].dmgToDefender
-    // With these specific units they likely produce different intermediate damage
-    // (warrior has DEF 2 vs archer DEF 1, so the retaliation affects attacker HP differently)
     // The key invariant: final HP ≥ 0 regardless of order
     expect(finalWA).toBeGreaterThanOrEqual(0)
     expect(finalAW).toBeGreaterThanOrEqual(0)

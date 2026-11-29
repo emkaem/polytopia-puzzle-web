@@ -13,6 +13,8 @@ test.describe('Damage Calculator v116', () => {
     await expect(wall).toBeVisible()
     await wall.click()
     await expect(calc.dmgToDefender(0)).toHaveText('−2')
+    await expect(calc.dmgToAttacker(0)).toHaveText('−7')
+    await expect(calc.attackerHpAfter(0)).toHaveText('3/10')
 
     await calc.defenderCard.getByRole('button', { name: 'Select unit: Warrior' }).click()
     await calc.defenderCard.locator('.unit-select__option').filter({ hasText: 'Rider' }).click()
@@ -128,15 +130,15 @@ test.describe('Damage Calculator v116', () => {
 
     // ── Round 1: Warrior ────────────────────────────────────────────────
     await expect(calc.dmgToDefender(0)).toHaveText('−1')
-    await expect(calc.dmgToAttacker(0)).toHaveText('−2')
-    await expect(calc.attackerHpAfter(0)).toHaveText('8/10')
+    await expect(calc.dmgToAttacker(0)).toHaveText('−12')
+    await expect(calc.attackerHpAfter(0)).toHaveText('✕')
     await expect(calc.defenderHpAfter(0)).toHaveText('14/15')
 
     // ── Round 2: Bomber ─────────────────────────────────────────────────
 
     await expect(calc.dmgToDefender(1)).toHaveText('−3')
-    await expect(calc.dmgToAttacker(1)).toHaveText('−1')
-    await expect(calc.attackerHpAfter(1)).toHaveText('9/10')
+    await expect(calc.dmgToAttacker(1)).toHaveText('−11')
+    await expect(calc.attackerHpAfter(1)).toHaveText('✕')
     await expect(calc.defenderHpAfter(1)).toHaveText('11/15')
   })
 })
