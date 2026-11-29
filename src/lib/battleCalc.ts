@@ -20,7 +20,7 @@ export interface DefenderBonuses {
   wall: boolean
   /** Fortified in city or used Fortify — defMultiplier × 1.5 (requires fortify skill) */
   def: boolean
-  /** Poisoned — defMultiplier × 0.5 */
+  /** Poisoned — halves the effective defence multiplier */
   poisoned: boolean
 }
 
@@ -69,6 +69,8 @@ export interface RoundResult {
   attackerHpAfter: number
   /** Whether this attack applied poison to the defender */
   poisonApplied: boolean
+  /** Whether the defender was poisoned when this round began */
+  defenderPoisonedBefore: boolean
   /** Reason retaliation was prevented, or null when retaliation occurred */
   retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | null
 }
@@ -84,16 +86,11 @@ function polyRound(x: number): number {
 
 /**
  * Calculate the effective defence multiplier for a unit.
- * WALL takes priority over DEF. POISON halves whatever multiplier is active.
+ * WALL takes priority over DEF. POISON halves the active multiplier.
  */
 export function calcDefMultiplier(bonuses: DefenderBonuses): number {
-  let multiplier = 1.0
-  if (bonuses.wall) multiplier = 4.0
-  else if (bonuses.def) multiplier = 1.5
-
-  if (bonuses.poisoned) multiplier *= 0.5
-
-  return multiplier
+  const multiplier = bonuses.wall ? 4.0 : bonuses.def ? 1.5 : 1.0
+  return bonuses.poisoned ? multiplier * 0.5 : multiplier
 }
 
 /**
@@ -173,10 +170,12 @@ export function simulateBattle(
         defenderHpAfter: 0,
         attackerHpAfter: attacker.currentHp,
         poisonApplied: false,
+        defenderPoisonedBefore: poisoned,
         retaliationReason: 'killed',
       }
     }
 
+    const defenderPoisonedBefore = poisoned
     const { dmgToDefender, dmgToAttacker, retaliationReason } = calcRound(
       attacker.currentHp,
       attacker,
@@ -187,6 +186,7 @@ export function simulateBattle(
     defenderHp = Math.max(0, defenderHp - dmgToDefender)
     const attackerHpAfter = attacker.bonuses.explode ? 0 : Math.max(0, attacker.currentHp - dmgToAttacker)
     const poisonApplied = !!UNIT_MAP[attacker.unitId]?.skills.includes('poison')
+      || (attacker.unitId === 'doomux' && attacker.bonuses.explode)
     if (poisonApplied) poisoned = true
 
     return {
@@ -195,6 +195,7 @@ export function simulateBattle(
       defenderHpAfter: defenderHp,
       attackerHpAfter,
       poisonApplied,
+      defenderPoisonedBefore,
       retaliationReason,
     }
   })

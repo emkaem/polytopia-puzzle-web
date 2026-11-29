@@ -65,11 +65,11 @@ describe('calcDefMultiplier', () => {
     expect(calcDefMultiplier({ wall: false, def: false, poisoned: true })).toBe(0.5)
   })
 
-  it('poison halves DEF multiplier (1.5 → 0.75)', () => {
+  it('poison halves the DEF multiplier', () => {
     expect(calcDefMultiplier({ wall: false, def: true, poisoned: true })).toBe(0.75)
   })
 
-  it('poison halves WALL multiplier (4.0 → 2.0)', () => {
+  it('poison halves the WALL multiplier', () => {
     expect(calcDefMultiplier({ wall: true, def: false, poisoned: true })).toBe(2.0)
   })
 })
@@ -221,6 +221,27 @@ describe('calcRound', () => {
 // ── simulateBattle ─────────────────────────────────────────────────────────
 
 describe('simulateBattle', () => {
+  it('poisons a walled Defender after a Doomux explosion', () => {
+    const defender = makeDefender('defender', { bonuses: { ...noBonusDefender, wall: true } })
+    const results = simulateBattle([
+      makeAttacker('hexapod', { id: 'hexapod' }),
+      makeAttacker('doomux', { id: 'doomux', bonuses: { ...noBonusAttacker, explode: true } }),
+      makeAttacker('archer', { id: 'archer' }),
+    ], defender)
+
+    expect(results).toMatchObject([
+      { dmgToDefender: 3, defenderHpAfter: 12, attackerHpAfter: 0, poisonApplied: false },
+      { dmgToDefender: 2, defenderHpAfter: 10, attackerHpAfter: 0, poisonApplied: true },
+      { dmgToDefender: 3, defenderHpAfter: 7, attackerHpAfter: 1, defenderPoisonedBefore: true },
+    ])
+    expect(defender.bonuses.wall).toBe(true)
+  })
+
+  it('a normal Doomux attack does not poison the defender', () => {
+    const results = simulateBattle([makeAttacker('doomux')], makeDefender('defender'))
+    expect(results[0].poisonApplied).toBe(false)
+  })
+
   it('simulates Exida, Warrior and Swordsman against a Giant', () => {
     const results = simulateBattle([
       makeAttacker('exida', { id: 'exida' }),
@@ -229,9 +250,9 @@ describe('simulateBattle', () => {
     ], makeDefender('giant'))
 
     expect(results).toMatchObject([
-      { dmgToDefender: 6, dmgToAttacker: 10, attackerHpAfter: 0, defenderHpAfter: 34, poisonApplied: true },
-      { dmgToDefender: 5, dmgToAttacker: 8, attackerHpAfter: 2, defenderHpAfter: 29 },
-      { dmgToDefender: 9, dmgToAttacker: 6, attackerHpAfter: 9, defenderHpAfter: 20 },
+      { dmgToDefender: 6, dmgToAttacker: 10, attackerHpAfter: 0, defenderHpAfter: 34, poisonApplied: true, defenderPoisonedBefore: false },
+      { dmgToDefender: 5, dmgToAttacker: 8, attackerHpAfter: 2, defenderHpAfter: 29, defenderPoisonedBefore: true },
+      { dmgToDefender: 9, dmgToAttacker: 6, attackerHpAfter: 9, defenderHpAfter: 20, defenderPoisonedBefore: true },
     ])
   })
 
@@ -256,7 +277,7 @@ describe('simulateBattle', () => {
     })
     const results = simulateBattle([doomux, makeAttacker('warrior', { id: 'a2' })], makeDefender('warrior'))
     expect(results[0]).toMatchObject({ dmgToDefender: 3, defenderHpAfter: 7, attackerHpAfter: 0 })
-    expect(results[1]).toMatchObject({ dmgToDefender: 5, defenderHpAfter: 2 })
+    expect(results[1]).toMatchObject({ dmgToDefender: 7, defenderHpAfter: 0 })
   })
 
   it('does not destroy an exploding attacker if its round is skipped', () => {

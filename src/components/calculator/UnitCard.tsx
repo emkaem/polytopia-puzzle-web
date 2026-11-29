@@ -251,7 +251,7 @@ export function UnitCard(props: UnitCardProps) {
             <>
               {hasFortify && <Toggle label="WALL" title="Behind city wall (×4 defence); replaces the standard defence bonus" checked={defenderConfig!.bonuses.wall} onChange={(v) => handleDefenderBonusChange('wall', v)} />}
               <Toggle label="defence bonus" title="Fortified or standard defence bonus: forest, mountain, ocean, or city (×1.5 defence); replaces WALL" checked={defenderConfig!.bonuses.def} onChange={(v) => handleDefenderBonusChange('def', v)} />
-              <Toggle label="POIS" title="Poisoned (×0.5 defence)"        checked={defenderConfig!.bonuses.poisoned} onChange={(v) => handleDefenderBonusChange('poisoned', v)} />
+              <Toggle label="POIS" title="Poisoned (×0.5 defence, including any WALL or defence bonus)" checked={defenderConfig!.bonuses.poisoned} onChange={(v) => handleDefenderBonusChange('poisoned', v)} />
             </>
           ) : (
             <>
@@ -278,7 +278,7 @@ export function UnitCard(props: UnitCardProps) {
               {hasExplode && (
                 <Toggle
                   label="EXPLODE"
-                  title="Explosion damage — half the attack result, rounded down; the attacker is destroyed"
+                  title={config.unitId === 'doomux' ? 'Explosion damage — half the attack result, rounded down; poisons the defender and destroys the attacker' : 'Explosion damage — half the attack result, rounded down; the attacker is destroyed'}
                   checked={attackerConfig!.bonuses.explode}
                   onChange={(v) => handleAttackerBonusChange('explode', v)}
                 />
@@ -287,7 +287,7 @@ export function UnitCard(props: UnitCardProps) {
           )}
           {isDefender && hasStiff && <span className="unit-card__skill" title="Stiff — this defending unit deals no retaliation">STIFF</span>}
           {!isDefender && hasSurprise && <span className="unit-card__skill" title="Surprise — defending units deal no retaliation">SURPRISE</span>}
-          {!isDefender && hasPoison && <span className="unit-card__skill unit-card__skill--active" tabIndex={0} title="Poison — attacks poison the defender, reducing defence by 50% for subsequent attacks and movement by 1 (minimum 1). The first heal only removes poison; it restores no HP.">POISON</span>}
+          {!isDefender && hasPoison && <span className="unit-card__skill unit-card__skill--active" tabIndex={0} title="Poison — attacks poison the defender, reducing defence by 50% for subsequent attacks, including any WALL or defence bonus. Movement is reduced by 1 (minimum 1). The first heal only removes poison; it restores no HP.">POISON</span>}
         </div>
       </div>
     </div>

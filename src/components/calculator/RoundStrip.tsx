@@ -59,11 +59,12 @@ export function RoundStrip({ round, attacker, defHpBefore, defenderMaxHp, skippe
 
       {/* Defender side (right) */}
       <div className="round-strip__side round-strip__side--defender">
-        <span className="round-strip__dmg round-strip__dmg--hit">−{round.dmgToDefender}{round.poisonApplied && <span className="round-strip__poison" title="Defender poisoned"> POIS</span>}</span>
+        <span className="round-strip__dmg round-strip__dmg--hit">−{round.dmgToDefender}{round.poisonApplied && <span className="round-strip__poison" title="Poison applied to defender"> POIS</span>}</span>
         <div className="round-strip__bar-wrap">
           <div className="round-strip__bar-before" style={{ width: `${(defHpBefore / defenderMaxHp) * 100}%` }} />
           <div className="round-strip__bar-after" style={{ width: `${defPct}%`, background: barColor(defPct) }} />
         </div>
+        {round.defenderPoisonedBefore && !round.poisonApplied && <span className="round-strip__poison" title="Defender is poisoned">POIS</span>}
         <span className={`round-strip__hp${defDefeated ? ' round-strip__hp--dead' : ''}`}>
           {defDefeated ? '✕' : `${round.defenderHpAfter}/${defenderMaxHp}`}
         </span>

@@ -1025,6 +1025,8 @@ a:hover {
 .round-strip__poison {
   color: var(--color-text-muted);
   font-size: 0.65rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .round-strip__dmg--retaliation {

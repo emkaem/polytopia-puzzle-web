@@ -81,7 +81,7 @@ In the formula, `defenceBonus` is applied to `defenceForce`, not directly to `at
 
 The article says that, when a unit is poisoned, the corresponding `defenceBonus` values are `0.5`, `0.7`, and `2`, respectively, and that poison reduces defence by 50% but does not prevent the unit from receiving a defence bonus.
 
-The source's `0.7` value appears likely to be a transcription or rendering typo: the formula and existing implementation convention for a poisoned standard `1.5` bonus are `1.5 * 0.5 = 0.75`. The article should not be silently "corrected" without game verification. The project should therefore treat `0.75` as the half-of-1.5 value only after it is confirmed against the game, and preserve the source's literal `0.7` if the implementation is required to mirror the article as written.
+The calculator uses `1.5 * 0.5 = 0.75` for a poisoned standard defence bonus. The article's literal value is `0.7`; this discrepancy has not been verified against the game.
 
 Likewise, according to the stated pattern:
 
@@ -168,7 +168,9 @@ If `attackResult` is odd, the splash damage is a half value (for example, `n.5`)
 
 The calculator deliberately uses whole HP after each attack: it rounds half damage down, so 10 HP minus 3.5 damage becomes 7 HP. Subsequent attacks use that whole HP. This is a simplification chosen for the calculator and differs from the article's description of half HP.
 
-Exida's splash applies poison without dealing damage, and a unit using Explode is destroyed. Attackers with the Poison skill automatically poison the defender; this affects defence in subsequent attacks. In the calculator, WALL and the standard defence bonus are mutually exclusive.
+Exida's splash applies poison without dealing damage, and a unit using Explode is destroyed. Attackers with the Poison skill automatically poison the defender, as does a Doomux explosion; this affects defence in subsequent attacks. In the calculator, WALL and the standard defence bonus are mutually exclusive.
+
+The calculator halves the active defence multiplier when poisoned, including WALL and standard defence bonuses.
 
 ## Retaliation and vision/range
 
