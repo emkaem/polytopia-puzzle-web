@@ -164,6 +164,12 @@ If `attackResult` is odd, the splash damage is a half value (for example, `n.5`)
 - The unit information box rounds an `n.5` HP value down.
 - This can make a unit appear to have 0 HP in the information box.
 
+### Calculator behaviour
+
+The calculator deliberately uses whole HP after each attack: it rounds half damage down, so 10 HP minus 3.5 damage becomes 7 HP. Subsequent attacks use that whole HP. This is a simplification chosen for the calculator and differs from the article's description of half HP.
+
+Exida's splash applies poison without dealing damage, and a unit using Explode is destroyed. Attackers with the Poison skill automatically poison the defender; this affects defence in subsequent attacks. In the calculator, WALL and the standard defence bonus are mutually exclusive.
+
 ## Retaliation and vision/range
 
 No retaliation occurs when any one of these conditions applies:

@@ -28,7 +28,7 @@ export function RoundStrip({ round, attacker, defHpBefore, defenderMaxHp, skippe
     stiff: 'stiff',
     surprise: 'surprise',
   }
-  const noRetaliationLabel = round.retaliationReason
+  const noRetaliationLabel = attacker.bonuses.explode ? 'explode' : round.retaliationReason
     ? retaliationLabels[round.retaliationReason]
     : null
 
@@ -41,7 +41,7 @@ export function RoundStrip({ round, attacker, defHpBefore, defenderMaxHp, skippe
       {/* Attacker side (left) */}
       <div className="round-strip__side round-strip__side--attacker">
         <span className={`round-strip__hp${atkDefeated ? ' round-strip__hp--dead' : ''}`}>
-          {noRetaliationLabel ? '—' : atkDefeated ? '✕' : `${round.attackerHpAfter}/${attacker.maxHp}`}
+          {atkDefeated ? '✕' : noRetaliationLabel ? '—' : `${round.attackerHpAfter}/${attacker.maxHp}`}
         </span>
         {!noRetaliationLabel && (
           <div className="round-strip__bar-wrap round-strip__bar-wrap--rtl">
@@ -59,7 +59,7 @@ export function RoundStrip({ round, attacker, defHpBefore, defenderMaxHp, skippe
 
       {/* Defender side (right) */}
       <div className="round-strip__side round-strip__side--defender">
-        <span className="round-strip__dmg round-strip__dmg--hit">−{round.dmgToDefender}</span>
+        <span className="round-strip__dmg round-strip__dmg--hit">−{round.dmgToDefender}{round.poisonApplied && <span className="round-strip__poison" title="Defender poisoned"> POIS</span>}</span>
         <div className="round-strip__bar-wrap">
           <div className="round-strip__bar-before" style={{ width: `${(defHpBefore / defenderMaxHp) * 100}%` }} />
           <div className="round-strip__bar-after" style={{ width: `${defPct}%`, background: barColor(defPct) }} />

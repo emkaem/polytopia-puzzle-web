@@ -171,24 +171,34 @@ describe('calcRound', () => {
     expect(result.retaliationReason).toBe('surprise')
   })
 
-  it('Splash halves the rounded attack result without rounding', () => {
-    const attacker = makeAttacker('exida', {
+  it('rounds splash damage down to whole HP', () => {
+    const attacker = makeAttacker('bomber', {
       bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: true, explode: false },
     })
     const defender = makeDefender('warrior')
-    const normalAttacker = { ...attacker, bonuses: { veteran: false, waterUnitHp: 10 as const, ranged: false, splash: false, explode: false } }
-    const normal = calcRound(10, normalAttacker, 10, defender)
-    const splashing = calcRound(10, attacker, 10, defender)
-    expect(splashing.dmgToDefender).toBe(normal.dmgToDefender / 2)
+    expect(calcRound(7, attacker, 10, defender).dmgToDefender).toBe(3)
+    expect(calcRound(10, attacker, 10, defender).dmgToDefender).toBe(4)
   })
 
-  it('Explosion halves the rounded attack result without rounding', () => {
+  it('Exida splash deals no damage but retains normal retaliation', () => {
+    const attacker = makeAttacker('exida', {
+      bonuses: { ...noBonusAttacker, splash: true },
+    })
+    const defender = makeDefender('warrior')
+    expect(calcRound(10, attacker, 10, defender)).toMatchObject({
+      dmgToDefender: 0,
+      dmgToAttacker: 4,
+    })
+    expect(calcRound(10, makeAttacker('exida'), 10, defender).dmgToDefender).toBe(8)
+  })
+
+  it('rounds explosion damage down to whole HP', () => {
     const attacker = makeAttacker('doomux', {
       bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: false, explode: true },
     })
     const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
-    expect(result.dmgToDefender).toBe(3.5)
+    expect(result.dmgToDefender).toBe(3)
   })
 
   it('returns 0 damage when defender is already dead', () => {
@@ -211,6 +221,83 @@ describe('calcRound', () => {
 // ── simulateBattle ─────────────────────────────────────────────────────────
 
 describe('simulateBattle', () => {
+  it('simulates Exida, Warrior and Swordsman against a Giant', () => {
+    const results = simulateBattle([
+      makeAttacker('exida', { id: 'exida' }),
+      makeAttacker('warrior', { id: 'warrior' }),
+      makeAttacker('swordsman', { id: 'swordsman' }),
+    ], makeDefender('giant'))
+
+    expect(results).toMatchObject([
+      { dmgToDefender: 6, dmgToAttacker: 10, attackerHpAfter: 0, defenderHpAfter: 34, poisonApplied: true },
+      { dmgToDefender: 5, dmgToAttacker: 8, attackerHpAfter: 2, defenderHpAfter: 29 },
+      { dmgToDefender: 9, dmgToAttacker: 6, attackerHpAfter: 9, defenderHpAfter: 20 },
+    ])
+  })
+
+  it('simulates Exida splash, Warrior and Swordsman against a Giant', () => {
+    const results = simulateBattle([
+      makeAttacker('exida', { id: 'exida', bonuses: { ...noBonusAttacker, splash: true } }),
+      makeAttacker('warrior', { id: 'warrior' }),
+      makeAttacker('swordsman', { id: 'swordsman' }),
+    ], makeDefender('giant'))
+
+    expect(results).toMatchObject([
+      { dmgToDefender: 0, dmgToAttacker: 10, attackerHpAfter: 0, defenderHpAfter: 40, poisonApplied: true },
+      { dmgToDefender: 5, dmgToAttacker: 9, attackerHpAfter: 1, defenderHpAfter: 35 },
+      { dmgToDefender: 9, dmgToAttacker: 7, attackerHpAfter: 8, defenderHpAfter: 26 },
+    ])
+  })
+
+  it('destroys an exploding attacker and uses rounded defender HP in the next round', () => {
+    const doomux = makeAttacker('doomux', {
+      currentHp: 10,
+      bonuses: { ...noBonusAttacker, explode: true },
+    })
+    const results = simulateBattle([doomux, makeAttacker('warrior', { id: 'a2' })], makeDefender('warrior'))
+    expect(results[0]).toMatchObject({ dmgToDefender: 3, defenderHpAfter: 7, attackerHpAfter: 0 })
+    expect(results[1]).toMatchObject({ dmgToDefender: 5, defenderHpAfter: 2 })
+  })
+
+  it('does not destroy an exploding attacker if its round is skipped', () => {
+    const doomux = makeAttacker('doomux', {
+      currentHp: 10,
+      bonuses: { ...noBonusAttacker, explode: true },
+    })
+    const results = simulateBattle([makeAttacker('dagger'), doomux], makeDefender('warrior', { currentHp: 1 }))
+    expect(results[1]).toMatchObject({ dmgToDefender: 0, attackerHpAfter: 10, poisonApplied: false })
+  })
+
+  it('applies Exida splash poison to subsequent attacks without changing the initial defender', () => {
+    const exida = makeAttacker('exida', { bonuses: { ...noBonusAttacker, splash: true } })
+    const defender = makeDefender('warrior')
+    const results = simulateBattle([exida, makeAttacker('warrior', { id: 'a2' })], defender)
+    expect(results[0]).toMatchObject({ dmgToDefender: 0, defenderHpAfter: 10, poisonApplied: true })
+    expect(results[1]).toMatchObject({ dmgToDefender: 6, dmgToAttacker: 3, defenderHpAfter: 4, poisonApplied: false })
+    expect(defender.bonuses.poisoned).toBe(false)
+  })
+
+  it('applies poison from other units and does not apply it to a skipped attack', () => {
+    const kiton = makeAttacker('kiton')
+    const results = simulateBattle([kiton, makeAttacker('warrior', { id: 'a2' })], makeDefender('giant'))
+    expect(results[0]).toMatchObject({ defenderHpAfter: 39, poisonApplied: true })
+    expect(results[1]).toMatchObject({ dmgToDefender: 5, dmgToAttacker: 9, defenderHpAfter: 34 })
+
+    const skipped = simulateBattle([makeAttacker('dagger'), kiton], makeDefender('warrior', { currentHp: 1 }))
+    expect(skipped[1]).toMatchObject({ poisonApplied: false, dmgToDefender: 0 })
+  })
+
+  it('does not stack poison when the defender is already poisoned', () => {
+    const defender = makeDefender('warrior', { bonuses: { ...noBonusDefender, poisoned: true } })
+    const warrior = makeAttacker('warrior')
+    const withoutExida = simulateBattle([warrior], defender)
+    const withExida = simulateBattle([
+      makeAttacker('exida', { bonuses: { ...noBonusAttacker, splash: true } }),
+      warrior,
+    ], defender)
+    expect(withExida[1]).toMatchObject(withoutExida[0])
+  })
+
   it('returns one result per attacker', () => {
     const attackers = [makeAttacker('warrior', { id: 'a1' }), makeAttacker('warrior', { id: 'a2' })]
     const defender = makeDefender('warrior')

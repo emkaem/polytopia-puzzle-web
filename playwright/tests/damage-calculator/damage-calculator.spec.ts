@@ -113,7 +113,7 @@ test.describe('Damage Calculator v116', () => {
     await expect(card.locator('input[type="number"]')).toHaveAttribute('max', '20')
   })
 
-  test('Warrior + Bomber vs walled & fortified Defender', async ({ page }) => {
+  test('Warrior + Bomber vs walled Defender and mutually exclusive defence bonuses', async ({ page }) => {
     const calc = new DamageCalculatorPage(page)
 
     await calc.goto()
@@ -124,9 +124,19 @@ test.describe('Damage Calculator v116', () => {
     await calc.attackerPickerButton('Bomber').click()
     await calc.defenderPickerButton('Defender').click()
 
-    // Enable Wall and Fortify on the defender
-    await calc.defenderToggle('WALL').click()
-    await calc.defenderToggle('defence bonus').click()
+    // Enabling either defence bonus switches the other off.
+    const wall = calc.defenderToggle('WALL')
+    const defence = calc.defenderToggle('defence bonus')
+    await calc.defenderToggle('POIS').click()
+    await wall.click()
+    await defence.click()
+    await expect(wall).not.toHaveClass(/unit-card__toggle--active/)
+    await expect(defence).toHaveClass(/unit-card__toggle--active/)
+    await wall.click()
+    await expect(wall).toHaveClass(/unit-card__toggle--active/)
+    await expect(defence).not.toHaveClass(/unit-card__toggle--active/)
+    await expect(calc.defenderToggle('POIS')).toHaveClass(/unit-card__toggle--active/)
+    await calc.defenderToggle('POIS').click()
 
     // ── Round 1: Warrior ────────────────────────────────────────────────
     await expect(calc.dmgToDefender(0)).toHaveText('−1')
@@ -140,5 +150,72 @@ test.describe('Damage Calculator v116', () => {
     await expect(calc.dmgToAttacker(1)).toHaveText('−11')
     await expect(calc.attackerHpAfter(1)).toHaveText('✕')
     await expect(calc.defenderHpAfter(1)).toHaveText('11/15')
+  })
+
+  test('explosion destroys the attacker and uses whole HP in later rounds', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Doomux').click()
+    await calc.attackerPickerButton('Warrior').click()
+    await calc.defenderPickerButton('Warrior').click()
+    await calc.attackerCardAt(0).locator('input[type="number"]').fill('10')
+    await calc.attackerCardAt(0).getByRole('button', { name: 'EXPLODE' }).click()
+    await expect(calc.attackerHpAfter(0)).toHaveText('✕')
+    await expect(calc.dmgToAttacker(0)).toHaveText('explode')
+    await expect(calc.dmgToDefender(0)).toHaveText('−3')
+    await expect(calc.defenderHpAfter(0)).toHaveText('7/10')
+    await expect(calc.defenderHpAfter(1)).toHaveText('2/10')
+  })
+
+  test('Exida splash poisons without damage and affects the next attack', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Exida').click()
+    await calc.attackerPickerButton('Warrior').click()
+    await calc.defenderPickerButton('Warrior').click()
+    await expect(calc.attackerCardAt(0).getByText('POISON', { exact: true })).toBeVisible()
+    await calc.attackerCardAt(0).getByRole('button', { name: 'SPLASH' }).click()
+    await expect(calc.dmgToDefender(0)).toHaveText('−0 POIS')
+    await expect(calc.defenderHpAfter(0)).toHaveText('10/10')
+    await expect(calc.dmgToDefender(1)).toHaveText('−6')
+    await expect(calc.attackerHpAfter(1)).toHaveText('7/10')
+    await expect(calc.defenderHpAfter(1)).toHaveText('4/10')
+    for (const width of [375, 960, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      const bounds = await calc.dmgToDefender(0).evaluate((element) => {
+        const damage = element.getBoundingClientRect()
+        const cell = element.closest('.calc-grid__strip-cell')!.getBoundingClientRect()
+        return { left: damage.left, right: damage.right, cellLeft: cell.left, cellRight: cell.right }
+      })
+      expect(bounds.left).toBeGreaterThanOrEqual(bounds.cellLeft)
+      expect(bounds.right).toBeLessThanOrEqual(bounds.cellRight)
+    }
+  })
+
+  test('poison skill is automatic and follows the selected attacker', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Kiton').click()
+    await calc.attackerPickerButton('Warrior').click()
+    await calc.defenderPickerButton('Giant').click()
+
+    const card = calc.attackerCardAt(0)
+    const poison = card.getByText('POISON', { exact: true })
+    await expect(poison).toBeVisible()
+    await expect(poison).toHaveClass(/unit-card__skill--active/)
+    await expect(poison).toHaveAttribute('title', /reducing defence by 50%.*movement by 1 \(minimum 1\).*first heal only removes poison.*restores no HP/)
+    await expect(card.getByRole('button', { name: 'POISON', exact: true })).toHaveCount(0)
+    await expect(calc.attackerCardAt(1).getByText('POISON', { exact: true })).toHaveCount(0)
+    await expect(calc.dmgToDefender(0)).toHaveText('−1 POIS')
+    await expect(calc.dmgToDefender(1)).toHaveText('−5')
+    await expect(calc.defenderHpAfter(1)).toHaveText('34/40')
+
+    await card.getByRole('button', { name: 'Select unit: Kiton' }).click()
+    await card.locator('.unit-select__option').filter({ hasText: 'Warrior' }).click()
+    await expect(poison).toHaveCount(0)
+    await expect(calc.dmgToDefender(1)).toHaveText('−3')
+    await card.getByRole('button', { name: 'Select unit: Warrior' }).click()
+    await card.locator('.unit-select__option').filter({ hasText: 'Phychi' }).click()
+    await expect(poison).toBeVisible()
   })
 })

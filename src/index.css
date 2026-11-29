@@ -874,6 +874,12 @@ a:hover {
   letter-spacing: 0.04em;
 }
 
+.unit-card__skill--active {
+  background: rgba(91, 155, 213, 0.2);
+  border-color: var(--color-accent-2);
+  color: var(--color-accent-2);
+}
+
 .unit-card__water-hp {
   display: inline-flex;
   align-items: center;
@@ -1014,6 +1020,11 @@ a:hover {
 
 .round-strip__dmg--hit {
   color: #e05555;
+}
+
+.round-strip__poison {
+  color: var(--color-text-muted);
+  font-size: 0.65rem;
 }
 
 .round-strip__dmg--retaliation {

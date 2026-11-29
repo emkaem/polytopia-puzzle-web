@@ -31,9 +31,9 @@ export interface AttackerBonuses {
   waterUnitHp: 10 | 15 | 20
   /** Ranged mode — the defender deals no retaliation damage */
   ranged: boolean
-  /** Splash attack — attack result is divided by 2 */
+  /** Splash attack — half damage, or poison only for Exida */
   splash: boolean
-  /** Explosion attack — attack result is divided by 2 */
+  /** Explosion attack — half damage and the attacker is destroyed */
   explode: boolean
 }
 
@@ -67,6 +67,8 @@ export interface RoundResult {
   defenderHpAfter: number
   /** Attacker HP remaining after this round (clamped to ≥ 0) */
   attackerHpAfter: number
+  /** Whether this attack applied poison to the defender */
+  poisonApplied: boolean
   /** Reason retaliation was prevented, or null when retaliation occurred */
   retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | null
 }
@@ -120,9 +122,11 @@ export function calcRound(
   const totalDamage = attackForce + defenceForce
 
   const attackResult = polyRound((attackForce / totalDamage) * attacker.attack * 4.5)
-  const dmgToDefender = attacker.bonuses.splash || attacker.bonuses.explode
-    ? attackResult / 2
-    : attackResult
+  const dmgToDefender = attacker.unitId === 'exida' && attacker.bonuses.splash
+    ? 0
+    : attacker.bonuses.splash || attacker.bonuses.explode
+      ? Math.floor(attackResult / 2)
+      : attackResult
 
   if (dmgToDefender >= defenderCurrentHp) {
     return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'killed' }
@@ -158,6 +162,7 @@ export function simulateBattle(
   defender: DefenderConfig,
 ): RoundResult[] {
   let defenderHp = defender.currentHp
+  let poisoned = defender.bonuses.poisoned
 
   return attackers.map((attacker) => {
     if (defenderHp <= 0) {
@@ -167,6 +172,7 @@ export function simulateBattle(
         dmgToAttacker: 0,
         defenderHpAfter: 0,
         attackerHpAfter: attacker.currentHp,
+        poisonApplied: false,
         retaliationReason: 'killed',
       }
     }
@@ -175,17 +181,20 @@ export function simulateBattle(
       attacker.currentHp,
       attacker,
       defenderHp,
-      defender,
+      { ...defender, bonuses: { ...defender.bonuses, poisoned } },
     )
 
     defenderHp = Math.max(0, defenderHp - dmgToDefender)
-    const attackerHpAfter = Math.max(0, attacker.currentHp - dmgToAttacker)
+    const attackerHpAfter = attacker.bonuses.explode ? 0 : Math.max(0, attacker.currentHp - dmgToAttacker)
+    const poisonApplied = !!UNIT_MAP[attacker.unitId]?.skills.includes('poison')
+    if (poisonApplied) poisoned = true
 
     return {
       dmgToDefender,
       dmgToAttacker,
       defenderHpAfter: defenderHp,
       attackerHpAfter,
+      poisonApplied,
       retaliationReason,
     }
   })
