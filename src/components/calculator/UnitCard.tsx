@@ -65,6 +65,10 @@ export function UnitCard(props: UnitCardProps) {
         currentHp: newHp,
         attack: unit.attack,
         defence: unit.defence,
+        bonuses: {
+          ...(config as DefenderConfig).bonuses,
+          wall: unit.skills.includes('fortify') && (config as DefenderConfig).bonuses.wall,
+        },
       } as DefenderConfig)
     } else {
       onChange({
@@ -140,6 +144,7 @@ export function UnitCard(props: UnitCardProps) {
   const hasExplode = !!unitDef?.skills.includes('explode')
   const hasStiff = !!unitDef?.skills.includes('stiff')
   const hasSurprise = !!unitDef?.skills.includes('surprise')
+  const hasFortify = !!unitDef?.skills.includes('fortify')
   const isStatic = !!unitDef?.skills.includes('static')
   const waterUnit = isWaterUnit(config.unitId)
 
@@ -242,8 +247,8 @@ export function UnitCard(props: UnitCardProps) {
           )}
           {isDefender ? (
             <>
-              <Toggle label="WALL" title="Behind city wall (×4 defence)"  checked={defenderConfig!.bonuses.wall}     onChange={(v) => handleDefenderBonusChange('wall', v)} />
-              <Toggle label="FORT" title="Fortified or standard defence bonus: forest, mountain, ocean, or city (×1.5 defence)" checked={defenderConfig!.bonuses.def} onChange={(v) => handleDefenderBonusChange('def', v)} />
+              {hasFortify && <Toggle label="WALL" title="Behind city wall (×4 defence)" checked={defenderConfig!.bonuses.wall} onChange={(v) => handleDefenderBonusChange('wall', v)} />}
+              <Toggle label="defence bonus" title="Fortified or standard defence bonus: forest, mountain, ocean, or city (×1.5 defence)" checked={defenderConfig!.bonuses.def} onChange={(v) => handleDefenderBonusChange('def', v)} />
               <Toggle label="POIS" title="Poisoned (×0.5 defence)"        checked={defenderConfig!.bonuses.poisoned} onChange={(v) => handleDefenderBonusChange('poisoned', v)} />
             </>
           ) : (

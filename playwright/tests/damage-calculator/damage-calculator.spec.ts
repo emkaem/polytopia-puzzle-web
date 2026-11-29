@@ -3,6 +3,67 @@ import { DamageCalculatorPage } from '../../page-objects/DamageCalculatorPage'
 
 
 test.describe('Damage Calculator v116', () => {
+  test('wall bonus is available only to defenders with Fortify', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Warrior').click()
+    await calc.defenderPickerButton('Warrior').click()
+
+    const wall = calc.defenderToggle('WALL')
+    await expect(wall).toBeVisible()
+    await wall.click()
+    await expect(calc.dmgToDefender(0)).toHaveText('−2')
+
+    await calc.defenderCard.getByRole('button', { name: 'Select unit: Warrior' }).click()
+    await calc.defenderCard.locator('.unit-select__option').filter({ hasText: 'Rider' }).click()
+    await expect(wall).toHaveClass(/unit-card__toggle--active/)
+
+    await calc.defenderCard.getByRole('button', { name: 'Select unit: Rider' }).click()
+    await calc.defenderCard.locator('.unit-select__option').filter({ hasText: 'Giant' }).click()
+    await expect(wall).toHaveCount(0)
+    await calc.defenderCard.locator('input[type="number"]').fill('40')
+    await expect(calc.dmgToDefender(0)).toHaveText('−3')
+
+    await calc.defenderToggle('defence bonus').click()
+    await expect(calc.dmgToDefender(0)).toHaveText('−2')
+
+    await calc.defenderCard.getByRole('button', { name: 'Select unit: Giant' }).click()
+    await calc.defenderCard.locator('.unit-select__option').filter({ hasText: 'Warrior' }).click()
+    await expect(wall).toBeVisible()
+    await expect(wall).not.toHaveClass(/unit-card__toggle--active/)
+  })
+
+  test('Rammer versus Bomber shows the full defender HP in the result', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Rammer').click()
+    await calc.defenderPickerButton('Bomber').click()
+    await calc.defenderCard.getByRole('group', { name: 'Water unit maximum HP' })
+      .getByRole('button', { name: '20', exact: true }).click()
+    await calc.defenderCard.locator('input[type="number"]').fill('20')
+
+    const defenderHp = calc.defenderHpAfter(0)
+    await expect(defenderHp).toHaveText('12/20')
+    async function checkBounds(index: number) {
+      for (const width of [375, 960, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 900 })
+        const bounds = await calc.defenderHpAfter(index).evaluate((element) => {
+          const text = element.getBoundingClientRect()
+          const strip = element.closest('.round-strip')!.getBoundingClientRect()
+          const cell = element.closest('.calc-grid__strip-cell')!.getBoundingClientRect()
+          return { textLeft: text.left, textRight: text.right, stripLeft: strip.left, stripRight: strip.right, cellLeft: cell.left, cellRight: cell.right }
+        })
+        expect(bounds.textLeft, `viewport ${width}, result ${index}`).toBeGreaterThanOrEqual(Math.max(bounds.stripLeft, bounds.cellLeft))
+        expect(bounds.textRight, `viewport ${width}, result ${index}`).toBeLessThanOrEqual(Math.min(bounds.stripRight, bounds.cellRight))
+      }
+    }
+    await checkBounds(0)
+    await calc.attackerPickerButton('Dagger').click()
+    await calc.defenderPickerButton('Giant').click()
+    await expect(calc.dmgToAttacker(1)).toHaveText('surprise')
+    await checkBounds(1)
+  })
+
   test('water defender maximum HP is exclusive and affects damage', async ({ page }) => {
     const calc = new DamageCalculatorPage(page)
     await calc.goto()
@@ -63,7 +124,7 @@ test.describe('Damage Calculator v116', () => {
 
     // Enable Wall and Fortify on the defender
     await calc.defenderToggle('WALL').click()
-    await calc.defenderToggle('DEF').click()
+    await calc.defenderToggle('defence bonus').click()
 
     // ── Round 1: Warrior ────────────────────────────────────────────────
     await expect(calc.dmgToDefender(0)).toHaveText('−1')

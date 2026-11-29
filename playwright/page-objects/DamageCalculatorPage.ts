@@ -30,8 +30,8 @@ export class DamageCalculatorPage {
     return this.defenderPickerCol.getByRole('button', { name: `Pick ${unitName}` })
   }
 
-  /** WALL / DEF / POIS toggle button inside the defender card. */
-  defenderToggle(label: 'WALL' | 'DEF' | 'POIS'): Locator {
+  /** Defence toggle button inside the defender card. */
+  defenderToggle(label: 'WALL' | 'defence bonus' | 'POIS'): Locator {
     return this.defenderCard.getByRole('button', { name: label, exact: true })
   }
 
