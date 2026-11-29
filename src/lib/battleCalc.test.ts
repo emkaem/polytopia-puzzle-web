@@ -11,7 +11,7 @@ import {
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 const noBonusDefender = { wall: false, def: false, poisoned: false }
-const noBonusAttacker = { veteran: false, ranged: false, splash: false, explode: false }
+const noBonusAttacker = { veteran: false, waterUnitHp: 10, ranged: false, splash: false, explode: false } as const
 
 function makeDefender(unitId: string, overrides: Partial<DefenderConfig> = {}): DefenderConfig {
   const u = UNIT_MAP[unitId]
@@ -111,19 +111,19 @@ describe('calcRound', () => {
   })
 
   it('veteran attacker at full health (15/15) deals same damage as non-veteran (10/10)', () => {
-    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, ranged: false, splash: false, explode: false } })
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, waterUnitHp: 10, ranged: false, splash: false, explode: false } })
     const result = calcRound(15, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(5)
   })
 
   it('veteran attacker not at max health (10/15) deals less damage (4 HP)', () => {
-    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, ranged: false, splash: false, explode: false } })
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, waterUnitHp: 10, ranged: false, splash: false, explode: false } })
     const result = calcRound(10, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(4)
   })
 
   it('ranged attacker takes 0 retaliation', () => {
-    const attacker = makeAttacker('archer', { bonuses: { veteran: false, ranged: true, splash: false, explode: false } })
+    const attacker = makeAttacker('archer', { bonuses: { veteran: false, waterUnitHp: 10, ranged: true, splash: false, explode: false } })
     const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
     expect(result.dmgToAttacker).toBe(0)
@@ -158,10 +158,10 @@ describe('calcRound', () => {
 
   it('Splash halves the rounded attack result without rounding', () => {
     const attacker = makeAttacker('exida', {
-      bonuses: { veteran: false, ranged: false, splash: true, explode: false },
+      bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: true, explode: false },
     })
     const defender = makeDefender('warrior')
-    const normalAttacker = { ...attacker, bonuses: { veteran: false, ranged: false, splash: false, explode: false } }
+    const normalAttacker = { ...attacker, bonuses: { veteran: false, waterUnitHp: 10 as const, ranged: false, splash: false, explode: false } }
     const normal = calcRound(10, normalAttacker, 10, defender)
     const splashing = calcRound(10, attacker, 10, defender)
     expect(splashing.dmgToDefender).toBe(normal.dmgToDefender / 2)
@@ -169,7 +169,7 @@ describe('calcRound', () => {
 
   it('Explosion halves the rounded attack result without rounding', () => {
     const attacker = makeAttacker('doomux', {
-      bonuses: { veteran: false, ranged: false, splash: false, explode: true },
+      bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: false, explode: true },
     })
     const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)

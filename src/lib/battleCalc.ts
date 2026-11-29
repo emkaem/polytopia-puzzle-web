@@ -27,6 +27,8 @@ export interface DefenderBonuses {
 export interface AttackerBonuses {
   /** Veteran — maxHP +5 */
   veteran: boolean
+  /** Rammer, Scout, and Bomber maximum HP inherited from the land unit */
+  waterUnitHp: 10 | 15 | 20
   /** Ranged mode — the defender deals no retaliation damage */
   ranged: boolean
   /** Splash attack — attack result is divided by 2 */

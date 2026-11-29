@@ -22,6 +22,12 @@ interface AttackerCardProps {
 
 type UnitCardProps = DefenderCardProps | AttackerCardProps
 
+const WATER_UNIT_HP_OPTIONS = [10, 15, 20] as const
+
+function isWaterUnit(unitId: string) {
+  return ['rammer', 'scout', 'bomber'].includes(unitId)
+}
+
 // ── Component ──────────────────────────────────────────────────────────────
 
 export function UnitCard(props: UnitCardProps) {
@@ -41,9 +47,13 @@ export function UnitCard(props: UnitCardProps) {
     const hasRanged = unit.skills.includes('ranged')
     const hasSplash = unit.skills.includes('splash')
     const hasExplode = unit.skills.includes('explode')
+    const waterUnit = isWaterUnit(unit.id)
+    const waterUnitHp = waterUnit ? (attackerConfig?.bonuses.waterUnitHp ?? 10) : 10
     const newMaxHp = isDefender
-      ? unit.maxHealth
-      : unit.maxHealth + ((attackerConfig!.bonuses.veteran) ? 5 : 0)
+      ? waterUnit && isWaterUnit(config.unitId) ? config.maxHp : unit.maxHealth
+      : waterUnit
+        ? waterUnitHp
+        : unit.maxHealth + ((attackerConfig!.bonuses.veteran) ? 5 : 0)
     const newHp = Math.min(config.currentHp, newMaxHp)
 
     if (isDefender) {
@@ -51,7 +61,7 @@ export function UnitCard(props: UnitCardProps) {
         ...(config as DefenderConfig),
         unitId: unit.id,
         name: unit.name,
-        maxHp: unit.maxHealth,
+        maxHp: newMaxHp,
         currentHp: newHp,
         attack: unit.attack,
         defence: unit.defence,
@@ -70,6 +80,8 @@ export function UnitCard(props: UnitCardProps) {
           ranged: hasRanged ? (config as AttackerConfig).bonuses.ranged : false,
           splash: hasSplash ? (config as AttackerConfig).bonuses.splash : false,
           explode: hasExplode ? (config as AttackerConfig).bonuses.explode : false,
+          veteran: waterUnit ? false : (config as AttackerConfig).bonuses.veteran,
+          waterUnitHp,
         },
       } as AttackerConfig)
     }
@@ -91,15 +103,33 @@ export function UnitCard(props: UnitCardProps) {
     ;(onChange as any)({ ...dc, bonuses: { ...dc.bonuses, [key]: value } })
   }
 
-  function handleAttackerBonusChange(key: keyof AttackerBonuses, value: boolean) {
+  function handleAttackerBonusChange(key: Exclude<keyof AttackerBonuses, 'waterUnitHp'>, value: boolean) {
     if (!attackerConfig) return
     const ac = attackerConfig
     const newBonuses: AttackerBonuses = { ...ac.bonuses, [key]: value }
-    let newMaxHp = UNIT_MAP[config.unitId]?.maxHealth ?? config.maxHp
-    if (newBonuses.veteran) newMaxHp += 5
+    const newMaxHp = key === 'veteran'
+      ? (UNIT_MAP[config.unitId]?.maxHealth ?? config.maxHp) + (value ? 5 : 0)
+      : config.maxHp
     const newHp = Math.min(config.currentHp, newMaxHp)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(onChange as any)({ ...ac, bonuses: newBonuses, maxHp: newMaxHp, currentHp: newHp })
+  }
+
+  function handleWaterUnitHpChange(waterUnitHp: 10 | 15 | 20) {
+    if (props.role === 'defender') {
+      props.onChange({
+        ...props.config,
+        maxHp: waterUnitHp,
+        currentHp: Math.min(props.config.currentHp, waterUnitHp),
+      })
+    } else {
+      props.onChange({
+        ...props.config,
+        bonuses: { ...props.config.bonuses, waterUnitHp },
+        maxHp: waterUnitHp,
+        currentHp: Math.min(props.config.currentHp, waterUnitHp),
+      })
+    }
   }
 
   // ── Render ───────────────────────────────────────────────────────────────
@@ -111,6 +141,7 @@ export function UnitCard(props: UnitCardProps) {
   const hasStiff = !!unitDef?.skills.includes('stiff')
   const hasSurprise = !!unitDef?.skills.includes('surprise')
   const isStatic = !!unitDef?.skills.includes('static')
+  const waterUnit = isWaterUnit(config.unitId)
 
   return (
     <div className={`unit-card unit-card--${role}`}>
@@ -192,6 +223,23 @@ export function UnitCard(props: UnitCardProps) {
 
         {/* Bonuses */}
         <div className="unit-card__bonuses">
+          {waterUnit && (
+            <div className="unit-card__water-hp" role="group" aria-label="Water unit maximum HP">
+              <span className="unit-card__water-hp-label">MAX HP</span>
+              {WATER_UNIT_HP_OPTIONS.map((hp) => (
+                <button
+                  key={hp}
+                  type="button"
+                  className={`unit-card__water-hp-option${config.maxHp === hp ? ' unit-card__water-hp-option--active' : ''}`}
+                  title={`Raft inherited maximum HP: ${hp}`}
+                  aria-pressed={config.maxHp === hp}
+                  onClick={() => handleWaterUnitHpChange(hp)}
+                >
+                  {hp}
+                </button>
+              ))}
+            </div>
+          )}
           {isDefender ? (
             <>
               <Toggle label="WALL" title="Behind city wall (×4 defence)"  checked={defenderConfig!.bonuses.wall}     onChange={(v) => handleDefenderBonusChange('wall', v)} />
