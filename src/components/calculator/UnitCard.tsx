@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { UNITS, UNIT_MAP } from '../../data/units'
+import { hpAfterMaxChange } from '../../lib/calculatorHp'
 import type { AttackerConfig, DefenderConfig, AttackerBonuses, DefenderBonuses } from '../../lib/battleCalc'
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -25,7 +26,7 @@ type UnitCardProps = DefenderCardProps | AttackerCardProps
 const WATER_UNIT_HP_OPTIONS = [10, 15, 20] as const
 
 function isWaterUnit(unitId: string) {
-  return ['rammer', 'scout', 'bomber'].includes(unitId)
+  return ['raft', 'rammer', 'scout', 'bomber'].includes(unitId)
 }
 
 // ── Component ──────────────────────────────────────────────────────────────
@@ -115,24 +116,27 @@ export function UnitCard(props: UnitCardProps) {
     const newMaxHp = key === 'veteran'
       ? (UNIT_MAP[config.unitId]?.maxHealth ?? config.maxHp) + (value ? 5 : 0)
       : config.maxHp
-    const newHp = Math.min(config.currentHp, newMaxHp)
+    const newHp = key === 'veteran'
+      ? hpAfterMaxChange(config.currentHp, config.maxHp, newMaxHp)
+      : config.currentHp
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(onChange as any)({ ...ac, bonuses: newBonuses, maxHp: newMaxHp, currentHp: newHp })
   }
 
   function handleWaterUnitHpChange(waterUnitHp: 10 | 15 | 20) {
+    const currentHp = hpAfterMaxChange(config.currentHp, config.maxHp, waterUnitHp)
     if (props.role === 'defender') {
       props.onChange({
         ...props.config,
         maxHp: waterUnitHp,
-        currentHp: Math.min(props.config.currentHp, waterUnitHp),
+        currentHp,
       })
     } else {
       props.onChange({
         ...props.config,
         bonuses: { ...props.config.bonuses, waterUnitHp },
         maxHp: waterUnitHp,
-        currentHp: Math.min(props.config.currentHp, waterUnitHp),
+        currentHp,
       })
     }
   }
@@ -238,7 +242,7 @@ export function UnitCard(props: UnitCardProps) {
                   key={hp}
                   type="button"
                   className={`unit-card__water-hp-option${config.maxHp === hp ? ' unit-card__water-hp-option--active' : ''}`}
-                  title={`Raft inherited maximum HP: ${hp}`}
+                  title={`Raft inherited maximum HP: ${hp}; full-health units stay full`}
                   aria-pressed={config.maxHp === hp}
                   onClick={() => handleWaterUnitHpChange(hp)}
                 >
@@ -256,7 +260,7 @@ export function UnitCard(props: UnitCardProps) {
           ) : (
             <>
               {!isStatic && (
-                <Toggle label="VETERAN" title="Veteran (+5 max HP)" checked={attackerConfig!.bonuses.veteran} onChange={(v) => handleAttackerBonusChange('veteran', v)} />
+                <Toggle label="VETERAN" title="Veteran (+5 max HP); full-health units stay full" checked={attackerConfig!.bonuses.veteran} onChange={(v) => handleAttackerBonusChange('veteran', v)} />
               )}
               {hasRanged && (
                 <Toggle
