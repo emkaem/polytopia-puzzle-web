@@ -338,7 +338,8 @@ function UnitSelect({ value, onChange, onMouseDown, useDefenderImages, excludeZe
         type="button"
         className="unit-select__trigger"
         aria-label={`Select unit: ${selected?.name ?? '—'}`}
-        onMouseDown={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
       >
         {selected && (
           <img src={useDefenderImages ? selected.defenderImage : selected.image} alt={selected.name} className={`unit-select__img${useDefenderImages ? ' unit-select__img--flipped' : ''}`} />
@@ -354,8 +355,7 @@ function UnitSelect({ value, onChange, onMouseDown, useDefenderImages, excludeZe
               key={u.id}
               type="button"
               className={`unit-select__option${u.id === value ? ' unit-select__option--active' : ''}`}
-              onMouseDown={(e) => {
-                e.stopPropagation()
+              onClick={() => {
                 onChange(u.id)
                 setOpen(false)
               }}

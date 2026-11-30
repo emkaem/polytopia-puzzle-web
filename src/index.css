@@ -711,7 +711,8 @@ a:hover {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  overflow: hidden;
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
   z-index: 20;
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
 }
@@ -1167,6 +1168,7 @@ a:hover {
 }
 
 .unit-picker__tile {
+  position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -1178,6 +1180,28 @@ a:hover {
   padding: 6px 8px;
   transition: border-color 0.15s, background 0.15s;
   width: 72px;
+}
+
+.unit-picker__tile--selected {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.unit-picker__tile-count {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #0f1a14;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .unit-picker__tile:hover:not(:disabled) {
@@ -1221,5 +1245,289 @@ a:hover {
   .unit-picker__divider {
     height: 1px;
     width: 100%;
+  }
+}
+
+/* ── Mobile calculator ────────────────────────────────────────────────────── */
+
+.unit-picker__mobile-header,
+.calc-grid__mobile-heading,
+.calc-grid__empty,
+.calc-grid__reorder {
+  display: none;
+}
+
+.calculator-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.calculator-page .calc-grid {
+  order: 1;
+}
+
+.calculator-page .unit-picker {
+  order: 2;
+}
+
+@media (max-width: 860px) {
+  .calculator-page .section-header {
+    margin-bottom: 20px;
+    padding: 28px 0 20px;
+  }
+
+  .calculator-page .section-header h1 {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+  }
+
+  .calculator-page .section-header__desc {
+    font-size: 0.875rem;
+  }
+
+  .calculator-page .unit-picker {
+    order: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+  }
+
+  .unit-picker__mobile-header {
+    display: block;
+  }
+
+  .unit-picker__mobile-header h2,
+  .calc-grid__mobile-heading h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .unit-picker__mobile-header p,
+  .calc-grid__mobile-heading p {
+    margin: 3px 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+  }
+
+  .unit-picker__role-switch {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin: 14px 0;
+    border-radius: 8px;
+    background: var(--color-bg);
+  }
+
+  .unit-picker__role-switch button {
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text);
+    font: 600 0.875rem var(--font-sans);
+    cursor: pointer;
+  }
+
+  .unit-picker__role-switch button[aria-pressed='true'] {
+    background: var(--color-surface-2);
+    color: var(--color-heading);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+
+  .unit-picker__mobile-header .unit-picker__selection {
+    margin: -4px 0 12px;
+  }
+
+  .unit-picker__col {
+    display: none;
+  }
+
+  .unit-picker__col--mobile-active {
+    display: block;
+  }
+
+  .unit-picker__col-header,
+  .unit-picker__divider {
+    display: none;
+  }
+
+  .unit-picker__filters {
+    flex-wrap: nowrap;
+    gap: 3px;
+    margin-bottom: 8px;
+  }
+
+  .unit-picker__filter-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding: 3px 2px;
+    font-size: clamp(0.55rem, 2.7vw, 0.75rem);
+    white-space: nowrap;
+  }
+
+  .unit-picker__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    max-height: 220px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px;
+  }
+
+  .unit-picker__tile {
+    width: 100%;
+    min-height: 60px;
+    background: var(--color-surface-2);
+  }
+
+  .unit-picker__tile-name {
+    display: none;
+  }
+
+  .calc-grid {
+    order: 1;
+    gap: 10px;
+    padding: 24px 0 40px;
+  }
+
+  .calc-grid__defender-cell {
+    margin-bottom: 14px;
+  }
+
+  .calc-grid__mobile-heading {
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .calc-grid__attacker-heading {
+    margin-bottom: 0;
+  }
+
+  .calc-grid__mobile-heading h2 span {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+  }
+
+  .calc-grid__empty {
+    display: block;
+    margin: 0;
+    padding: 14px;
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .calc-grid__attacker-cell {
+    gap: 6px;
+  }
+
+  .attacker-list__order {
+    width: 16px;
+  }
+
+  .calc-grid__reorder {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .calc-grid__reorder button {
+    width: 40px;
+    height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface-2);
+    color: var(--color-heading);
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  .calc-grid__reorder button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .calc-grid__strip-cell {
+    margin: -4px 0 8px 22px;
+  }
+
+  .unit-card {
+    min-width: 0;
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding: 10px;
+    column-gap: 8px;
+  }
+
+  .unit-card__unit-img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .unit-card__remove {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .unit-card__sprite-area .unit-card__drag-handle {
+    display: none;
+  }
+
+  .unit-card__sprite-area .unit-card__remove {
+    left: 0;
+    right: auto;
+  }
+
+  .unit-card__header {
+    flex-wrap: wrap;
+  }
+
+  .unit-select {
+    flex-basis: 100%;
+  }
+
+  .unit-select__trigger,
+  .unit-card__number {
+    font-size: 1rem;
+  }
+
+  .unit-card__toggle {
+    min-height: 36px;
+  }
+
+  .unit-card__water-hp-option {
+    min-width: 36px;
+    height: 36px;
+  }
+
+  .unit-card__slider {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .site-nav__inner {
+    padding: 0 16px;
+    gap: 20px;
+  }
+
+  .site-nav__links {
+    gap: 16px;
+  }
+
+  .hero {
+    padding: 48px 0 40px;
+  }
+
+  .hero__title {
+    font-size: 2.25rem;
   }
 }
