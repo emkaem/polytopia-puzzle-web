@@ -172,6 +172,10 @@ Exida's splash applies poison without dealing damage, and a unit using Explode i
 
 The calculator halves the active defence multiplier when poisoned, including WALL and standard defence bonuses.
 
+### Freezing in the calculator
+
+The defender can be marked as frozen initially. An Ice Archer attack freezes a surviving defender and prevents retaliation on that attack. A frozen defender does not retaliate against subsequent attacks, but its defence and damage taken are unchanged. Freeze persists for the rest of the simulated sequence. Movement-based freezing is not simulated.
+
 ## Retaliation and vision/range
 
 No retaliation occurs when any one of these conditions applies:

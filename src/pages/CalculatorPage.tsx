@@ -87,7 +87,7 @@ export function CalculatorPage() {
       unitId: unit.id, name: unit.name,
       currentHp: unit.maxHealth, maxHp: unit.maxHealth,
       attack: unit.attack, defence: unit.defence,
-      bonuses: { wall: false, def: false, poisoned: false },
+      bonuses: { wall: false, def: false, poisoned: false, frozen: false },
     })
   }
 

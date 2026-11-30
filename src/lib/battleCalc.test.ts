@@ -10,7 +10,7 @@ import {
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-const noBonusDefender = { wall: false, def: false, poisoned: false }
+const noBonusDefender = { wall: false, def: false, poisoned: false, frozen: false }
 const noBonusAttacker = { veteran: false, waterUnitHp: 10, ranged: false, splash: false, explode: false } as const
 
 function makeDefender(unitId: string, overrides: Partial<DefenderConfig> = {}): DefenderConfig {
@@ -50,27 +50,27 @@ describe('calcDefMultiplier', () => {
   })
 
   it('returns 1.5 with DEF bonus', () => {
-    expect(calcDefMultiplier({ wall: false, def: true, poisoned: false })).toBe(1.5)
+    expect(calcDefMultiplier({ ...noBonusDefender, def: true })).toBe(1.5)
   })
 
   it('returns 4.0 with WALL bonus', () => {
-    expect(calcDefMultiplier({ wall: true, def: false, poisoned: false })).toBe(4.0)
+    expect(calcDefMultiplier({ ...noBonusDefender, wall: true })).toBe(4.0)
   })
 
   it('WALL takes priority over DEF', () => {
-    expect(calcDefMultiplier({ wall: true, def: true, poisoned: false })).toBe(4.0)
+    expect(calcDefMultiplier({ ...noBonusDefender, wall: true, def: true })).toBe(4.0)
   })
 
   it('poison halves normal multiplier (1.0 → 0.5)', () => {
-    expect(calcDefMultiplier({ wall: false, def: false, poisoned: true })).toBe(0.5)
+    expect(calcDefMultiplier({ ...noBonusDefender, poisoned: true })).toBe(0.5)
   })
 
   it('poison halves the DEF multiplier', () => {
-    expect(calcDefMultiplier({ wall: false, def: true, poisoned: true })).toBe(0.75)
+    expect(calcDefMultiplier({ ...noBonusDefender, def: true, poisoned: true })).toBe(0.75)
   })
 
   it('poison halves the WALL multiplier', () => {
-    expect(calcDefMultiplier({ wall: true, def: false, poisoned: true })).toBe(2.0)
+    expect(calcDefMultiplier({ ...noBonusDefender, wall: true, poisoned: true })).toBe(2.0)
   })
 })
 
@@ -98,21 +98,21 @@ describe('calcRound', () => {
   })
 
   it('WALL bonus reduces damage to defender (2 out of 10 HP)', () => {
-    const defender = makeDefender('warrior', { bonuses: { wall: true, def: false, poisoned: false } })
+    const defender = makeDefender('warrior', { bonuses: { ...noBonusDefender, wall: true } })
     const result = calcRound(10, makeAttacker('warrior'), 10, defender)
     expect(result.dmgToDefender).toBe(2)
     expect(result.dmgToAttacker).toBe(7)
   })
 
   it('DEF bonus reduces damage to defender (4 out of 10 HP)', () => {
-    const defender = makeDefender('warrior', { bonuses: { wall: false, def: true, poisoned: false } })
+    const defender = makeDefender('warrior', { bonuses: { ...noBonusDefender, def: true } })
     const result = calcRound(10, makeAttacker('warrior'), 10, defender)
     expect(result.dmgToDefender).toBe(4)
   })
 
   it('uses the defender’s health and poisoned defence bonus for retaliation', () => {
     const attacker = makeAttacker('warrior')
-    const defender = makeDefender('warrior', { bonuses: { wall: true, def: false, poisoned: true } })
+    const defender = makeDefender('warrior', { bonuses: { ...noBonusDefender, wall: true, poisoned: true } })
     expect(calcRound(10, attacker, 10, defender).dmgToAttacker).toBe(6)
     expect(calcRound(10, attacker, 7, makeDefender('warrior')).dmgToAttacker).toBe(4)
   })
@@ -171,6 +171,15 @@ describe('calcRound', () => {
     expect(result.retaliationReason).toBe('surprise')
   })
 
+  it('frozen defenders do not retaliate, but retain their defence bonus', () => {
+    const attacker = makeAttacker('warrior')
+    const bonuses = { ...noBonusDefender, wall: true, poisoned: true }
+    const normal = calcRound(10, attacker, 10, makeDefender('warrior', { bonuses }))
+    const frozen = calcRound(10, attacker, 10, makeDefender('warrior', { bonuses: { ...bonuses, frozen: true } }))
+    expect(normal.dmgToAttacker).toBeGreaterThan(0)
+    expect(frozen).toMatchObject({ dmgToDefender: normal.dmgToDefender, dmgToAttacker: 0, retaliationReason: 'frozen' })
+  })
+
   it('rounds splash damage down to whole HP', () => {
     const attacker = makeAttacker('bomber', {
       bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: true, explode: false },
@@ -221,6 +230,39 @@ describe('calcRound', () => {
 // ── simulateBattle ─────────────────────────────────────────────────────────
 
 describe('simulateBattle', () => {
+  it('prevents retaliation on the Ice Archer attack and later attacks without changing defence', () => {
+    const defender = makeDefender('giant')
+    const archer = makeAttacker('iceArcher')
+    const warrior = makeAttacker('warrior', { id: 'warrior' })
+    const results = simulateBattle([archer, warrior, warrior], defender)
+    const unfrozenRound = calcRound(warrior.currentHp, warrior, results[0].defenderHpAfter, defender)
+
+    expect(results[0]).toMatchObject({ defenderFrozenBefore: false, freezeApplied: true, retaliationReason: 'frozen', dmgToAttacker: 0, attackerHpAfter: archer.currentHp })
+    expect(results[1]).toMatchObject({ defenderFrozenBefore: true, freezeApplied: false, retaliationReason: 'frozen', dmgToAttacker: 0, dmgToDefender: unfrozenRound.dmgToDefender })
+    expect(results[2]).toMatchObject({ defenderFrozenBefore: true, retaliationReason: 'frozen' })
+    expect(defender.bonuses.frozen).toBe(false)
+  })
+
+  it('prevents retaliation on Ice Archer attacks in both melee and ranged mode', () => {
+    const defender = makeDefender('warrior')
+    for (const ranged of [false, true]) {
+      const archer = makeAttacker('iceArcher', { bonuses: { ...noBonusAttacker, ranged } })
+      expect(calcRound(archer.currentHp, archer, defender.currentHp, defender))
+        .toMatchObject({ dmgToDefender: 2, dmgToAttacker: 0, retaliationReason: 'frozen' })
+    }
+    expect(calcRound(10, makeAttacker('archer'), 10, defender).dmgToAttacker).toBe(5)
+  })
+
+  it('handles an initially frozen defender, skipped attacks, and defeated targets', () => {
+    const archer = makeAttacker('iceArcher')
+    const frozen = makeDefender('giant', { bonuses: { ...noBonusDefender, frozen: true } })
+    expect(simulateBattle([makeAttacker('warrior')], frozen)[0]).toMatchObject({ defenderFrozenBefore: true, retaliationReason: 'frozen' })
+    const killed = simulateBattle([makeAttacker('warrior'), archer], makeDefender('warrior', { currentHp: 1 }))
+    expect(killed[1]).toMatchObject({ freezeApplied: false, dmgToDefender: 0 })
+    expect(simulateBattle([archer], makeDefender('warrior', { currentHp: 1 }))[0]).toMatchObject({ defenderHpAfter: 0, freezeApplied: false })
+    expect(simulateBattle([makeAttacker('gaami')], makeDefender('giant'))[0].freezeApplied).toBe(false)
+  })
+
   it('poisons a walled Defender after a Doomux explosion', () => {
     const defender = makeDefender('defender', { bonuses: { ...noBonusDefender, wall: true } })
     const results = simulateBattle([
