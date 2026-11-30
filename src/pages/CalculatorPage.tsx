@@ -74,8 +74,15 @@ export function CalculatorPage() {
   }
 
   function removeAttacker(index: number) {
-    if (attackers.length <= 1) return
     setAttackers(attackers.filter((_, i) => i !== index))
+  }
+
+  function moveAttacker(index: number, direction: -1 | 1) {
+    const target = index + direction
+    if (target < 0 || target >= attackers.length) return
+    const reordered = [...attackers]
+    ;[reordered[index], reordered[target]] = [reordered[target], reordered[index]]
+    setAttackers(reordered)
   }
 
   // ── Defender mutations ────────────────────────────────────────────────────
@@ -87,7 +94,7 @@ export function CalculatorPage() {
       unitId: unit.id, name: unit.name,
       currentHp: unit.maxHealth, maxHp: unit.maxHealth,
       attack: unit.attack, defence: unit.defence,
-      bonuses: { wall: false, def: false, poisoned: false },
+      bonuses: { wall: false, def: false, poisoned: false, frozen: false },
     })
   }
 
@@ -97,14 +104,23 @@ export function CalculatorPage() {
   const defenderRowSpan = Math.max(attackers.length, 1)
 
   return (
-    <main className="page">
+    <main className="page calculator-page">
       <div className="section-header">
         <div className="section-header__label">v116</div>
         <h1>Damage Calculator</h1>
         <p className="section-header__desc">
-          Simulate Polytopia combat. Add multiple attackers and drag to reorder — attack sequence matters.
+          Simulate Polytopia combat. Add multiple attackers and change their order — attack sequence matters.
         </p>
       </div>
+
+      <UnitPickerPanel
+        onPickAttacker={(unitId) => addAttacker(unitId)}
+        onPickDefender={pickDefender}
+        attackerDisabled={attackers.length >= MAX_ATTACKERS}
+        attackerCount={attackers.length}
+        attackerUnitIds={attackers.map((attacker) => attacker.unitId)}
+        defenderName={defender?.name}
+      />
 
       {/*
         Shared grid: 3 cols × (1 header row + N attacker rows)
@@ -123,6 +139,28 @@ export function CalculatorPage() {
         </div>
         <div className="calc-grid__header">Result</div>
         <div className="calc-grid__header">Defender</div>
+
+        {/* Defender spans all attacker rows on desktop. */}
+        <div
+          className="calc-grid__defender-cell"
+          style={{ gridRow: `2 / span ${defenderRowSpan}` }}
+        >
+          <div className="calc-grid__mobile-heading">
+            <h2>Defender</h2>
+          </div>
+          {defender && (
+            <UnitCard role="defender" config={defender} onChange={setDefender} />
+          )}
+          {!defender && <p className="calc-grid__empty">Choose a defender above to see results.</p>}
+        </div>
+
+        <div className="calc-grid__mobile-heading calc-grid__attacker-heading">
+          <h2>Attackers <span>{attackers.length}</span></h2>
+          <p>Attack in the order shown</p>
+        </div>
+        {attackers.length === 0 && (
+          <p className="calc-grid__empty calc-grid__empty--attackers">Choose an attacker above to get started.</p>
+        )}
 
         {/* ── Rows 1…N: one attacker + one round-strip per row ── */}
         {attackers.map((attacker, index) => {
@@ -148,6 +186,10 @@ export function CalculatorPage() {
                   onDragStart={(e) => handleDragStart(e, index)}
                   onRemove={() => removeAttacker(index)}
                 />
+                <div className="calc-grid__reorder" aria-label={`Reorder attacker ${index + 1}`}>
+                  <button type="button" aria-label={`Move attacker ${index + 1} up`} disabled={index === 0} onClick={() => moveAttacker(index, -1)}>↑</button>
+                  <button type="button" aria-label={`Move attacker ${index + 1} down`} disabled={index === attackers.length - 1} onClick={() => moveAttacker(index, 1)}>↓</button>
+                </div>
               </div>
 
               {/* Round strip cell — same grid row, col 2 */}
@@ -165,23 +207,7 @@ export function CalculatorPage() {
             </Fragment>
           )
         })}
-
-        {/* ── Defender: spans all content rows (col 3, rows 2 … N+1) ── */}
-        <div
-          className="calc-grid__defender-cell"
-          style={{ gridRow: `2 / span ${defenderRowSpan}` }}
-        >
-          {defender && (
-            <UnitCard role="defender" config={defender} onChange={setDefender} />
-          )}
-        </div>
       </div>
-
-      <UnitPickerPanel
-        onPickAttacker={(unitId) => addAttacker(unitId)}
-        onPickDefender={pickDefender}
-        attackerDisabled={attackers.length >= MAX_ATTACKERS}
-      />
     </main>
   )
 }

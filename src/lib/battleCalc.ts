@@ -22,6 +22,8 @@ export interface DefenderBonuses {
   def: boolean
   /** Poisoned — halves the effective defence multiplier */
   poisoned: boolean
+  /** Frozen — prevents retaliation without changing defence */
+  frozen: boolean
 }
 
 export interface AttackerBonuses {
@@ -71,8 +73,12 @@ export interface RoundResult {
   poisonApplied: boolean
   /** Whether the defender was poisoned when this round began */
   defenderPoisonedBefore: boolean
+  /** Whether this attack froze the surviving defender */
+  freezeApplied: boolean
+  /** Whether the defender was frozen when this round began */
+  defenderFrozenBefore: boolean
   /** Reason retaliation was prevented, or null when retaliation occurred */
-  retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | null
+  retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | 'frozen' | null
 }
 
 // ── Internal helpers ───────────────────────────────────────────────────────
@@ -129,6 +135,10 @@ export function calcRound(
     return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'killed' }
   }
 
+  if (defender.bonuses.frozen || attacker.unitId === 'iceArcher') {
+    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'frozen' }
+  }
+
   if (attacker.bonuses.ranged) {
     return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'ranged' }
   }
@@ -160,6 +170,7 @@ export function simulateBattle(
 ): RoundResult[] {
   let defenderHp = defender.currentHp
   let poisoned = defender.bonuses.poisoned
+  let frozen = defender.bonuses.frozen
 
   return attackers.map((attacker) => {
     if (defenderHp <= 0) {
@@ -171,16 +182,19 @@ export function simulateBattle(
         attackerHpAfter: attacker.currentHp,
         poisonApplied: false,
         defenderPoisonedBefore: poisoned,
+        freezeApplied: false,
+        defenderFrozenBefore: frozen,
         retaliationReason: 'killed',
       }
     }
 
     const defenderPoisonedBefore = poisoned
+    const defenderFrozenBefore = frozen
     const { dmgToDefender, dmgToAttacker, retaliationReason } = calcRound(
       attacker.currentHp,
       attacker,
       defenderHp,
-      { ...defender, bonuses: { ...defender.bonuses, poisoned } },
+      { ...defender, bonuses: { ...defender.bonuses, poisoned, frozen } },
     )
 
     defenderHp = Math.max(0, defenderHp - dmgToDefender)
@@ -188,6 +202,8 @@ export function simulateBattle(
     const poisonApplied = !!UNIT_MAP[attacker.unitId]?.skills.includes('poison')
       || (attacker.unitId === 'doomux' && attacker.bonuses.explode)
     if (poisonApplied) poisoned = true
+    const freezeApplied = attacker.unitId === 'iceArcher' && defenderHp > 0
+    if (freezeApplied) frozen = true
 
     return {
       dmgToDefender,
@@ -196,6 +212,8 @@ export function simulateBattle(
       attackerHpAfter,
       poisonApplied,
       defenderPoisonedBefore,
+      freezeApplied,
+      defenderFrozenBefore,
       retaliationReason,
     }
   })

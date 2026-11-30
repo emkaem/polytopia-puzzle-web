@@ -31,7 +31,7 @@ export class DamageCalculatorPage {
   }
 
   /** Defence toggle button inside the defender card. */
-  defenderToggle(label: 'WALL' | 'defence bonus' | 'POIS'): Locator {
+  defenderToggle(label: 'WALL' | 'defence bonus' | 'POIS' | 'FROZEN'): Locator {
     return this.defenderCard.getByRole('button', { name: label, exact: true })
   }
 

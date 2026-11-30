@@ -256,6 +256,7 @@ export function UnitCard(props: UnitCardProps) {
               {hasFortify && <Toggle label="WALL" title="Behind city wall (×4 defence); replaces the standard defence bonus" checked={defenderConfig!.bonuses.wall} onChange={(v) => handleDefenderBonusChange('wall', v)} />}
               <Toggle label="defence bonus" title="Fortified or standard defence bonus: forest, mountain, ocean, or city (×1.5 defence); replaces WALL" checked={defenderConfig!.bonuses.def} onChange={(v) => handleDefenderBonusChange('def', v)} />
               <Toggle label="POIS" title="Poisoned (×0.5 defence, including any WALL or defence bonus)" checked={defenderConfig!.bonuses.poisoned} onChange={(v) => handleDefenderBonusChange('poisoned', v)} />
+              <Toggle label="FROZEN" title="Frozen defenders cannot retaliate; defence is unchanged" checked={defenderConfig!.bonuses.frozen} onChange={(v) => handleDefenderBonusChange('frozen', v)} />
             </>
           ) : (
             <>
@@ -265,7 +266,7 @@ export function UnitCard(props: UnitCardProps) {
               {hasRanged && (
                 <Toggle
                   label={attackerConfig!.bonuses.ranged ? 'RANGE' : 'MELEE'}
-                  title={attackerConfig!.bonuses.ranged ? 'Ranged attack — defender deals no retaliation' : 'Melee attack — defender deals retaliation'}
+                  title={attackerConfig!.bonuses.ranged ? 'Ranged attack — defender deals no retaliation' : config.unitId === 'iceArcher' ? 'Melee attack — freeze prevents retaliation' : 'Melee attack — defender deals retaliation'}
                   checked={attackerConfig!.bonuses.ranged}
                   onChange={(v) => handleAttackerBonusChange('ranged', v)}
                   activeClass="unit-card__toggle--range"
@@ -292,6 +293,7 @@ export function UnitCard(props: UnitCardProps) {
           {isDefender && hasStiff && <span className="unit-card__skill" title="Stiff — this defending unit deals no retaliation">STIFF</span>}
           {!isDefender && hasSurprise && <span className="unit-card__skill" title="Surprise — defending units deal no retaliation">SURPRISE</span>}
           {!isDefender && hasPoison && <span className="unit-card__skill unit-card__skill--active" tabIndex={0} title="Poison — attacks poison the defender, reducing defence by 50% for subsequent attacks, including any WALL or defence bonus. Movement is reduced by 1 (minimum 1). The first heal only removes poison; it restores no HP.">POISON</span>}
+          {!isDefender && config.unitId === 'iceArcher' && <span className="unit-card__skill unit-card__skill--active" tabIndex={0} title="Freeze — the defender cannot retaliate against this attack or subsequent attacks. Defence is unchanged.">FREEZE</span>}
         </div>
       </div>
     </div>
@@ -336,7 +338,8 @@ function UnitSelect({ value, onChange, onMouseDown, useDefenderImages, excludeZe
         type="button"
         className="unit-select__trigger"
         aria-label={`Select unit: ${selected?.name ?? '—'}`}
-        onMouseDown={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
       >
         {selected && (
           <img src={useDefenderImages ? selected.defenderImage : selected.image} alt={selected.name} className={`unit-select__img${useDefenderImages ? ' unit-select__img--flipped' : ''}`} />
@@ -352,8 +355,7 @@ function UnitSelect({ value, onChange, onMouseDown, useDefenderImages, excludeZe
               key={u.id}
               type="button"
               className={`unit-select__option${u.id === value ? ' unit-select__option--active' : ''}`}
-              onMouseDown={(e) => {
-                e.stopPropagation()
+              onClick={() => {
                 onChange(u.id)
                 setOpen(false)
               }}
