@@ -668,7 +668,8 @@ a:hover {
   font-size: 0.875rem;
   font-family: var(--font-sans);
   font-weight: 600;
-  padding: 3px 6px;
+  padding: 2px 8px;
+  line-height: 1.4;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.12s;

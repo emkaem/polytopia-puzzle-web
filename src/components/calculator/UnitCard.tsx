@@ -368,9 +368,6 @@ function UnitSelect({ value, onChange, onMouseDown, useDefenderImages, excludeZe
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {selected && (
-          <img src={useDefenderImages ? selected.defenderImage : selected.image} alt={selected.name} className={`unit-select__img${useDefenderImages ? ' unit-select__img--flipped' : ''}`} />
-        )}
         <span className="unit-select__name">{selected?.name ?? '—'}</span>
         <span className="unit-select__chevron">{open ? '▲' : '▼'}</span>
       </button>
