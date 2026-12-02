@@ -172,7 +172,7 @@ test.describe('Damage Calculator v116', () => {
     await hp.fill('12')
     await hpSelector.getByRole('button', { name: '20', exact: true }).click()
     await expect(hp).toHaveValue('12')
-    await card.getByRole('button', { name: 'MELEE' }).click()
+    await card.getByRole('button', { name: 'RANGE' }).click()
     await expect(hpSelector.getByRole('button', { name: '20', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(hp).toHaveAttribute('max', '20')
     await expect(hp).toHaveValue('12')
@@ -195,7 +195,7 @@ test.describe('Damage Calculator v116', () => {
     await hp.fill('7')
     await veteran.click()
     await expect(hp).toHaveValue('7')
-    await card.getByRole('button', { name: 'MELEE' }).click()
+    await card.getByRole('button', { name: 'RANGE' }).click()
     await expect(hp).toHaveValue('7')
     await hp.fill('12')
     await veteran.click()
@@ -213,6 +213,7 @@ test.describe('Damage Calculator v116', () => {
     await calc.attackerPickerButton('Warrior').click()
     await calc.attackerPickerButton('Bomber').click()
     await calc.defenderPickerButton('Defender').click()
+    await calc.attackerCardAt(1).getByRole('button', { name: 'RANGE' }).click()
 
     // Enabling either defence bonus switches the other off.
     const wall = calc.defenderToggle('WALL')
@@ -266,6 +267,7 @@ test.describe('Damage Calculator v116', () => {
     await calc.attackerPickerButton('Archer').click()
     await calc.defenderPickerButton('Defender').click()
     await calc.defenderToggle('WALL').click()
+    await calc.attackerCardAt(2).getByRole('button', { name: 'RANGE' }).click()
     await calc.attackerCardAt(1).getByRole('button', { name: 'EXPLODE' }).click()
     await expect(calc.defenderHpAfter(0)).toHaveText('12/15')
     await expect(calc.dmgToDefender(1)).toHaveText('−2 POIS')
@@ -359,6 +361,28 @@ test.describe('Damage Calculator v116', () => {
     await kiton.getByRole('button', { name: 'Select unit: Kiton' }).click()
     await kiton.locator('.unit-select__option').filter({ hasText: 'Warrior' }).click()
     await expect(status(2)).toHaveCount(0)
+  })
+
+  test('ranged units default to ranged mode when added or selected', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Archer').click()
+    await calc.attackerPickerButton('Warrior').click()
+    await calc.defenderPickerButton('Warrior').click()
+
+    const archer = calc.attackerCardAt(0)
+    const warrior = calc.attackerCardAt(1)
+    await expect(archer.getByRole('button', { name: 'RANGE' })).toBeVisible()
+    await expect(calc.dmgToAttacker(0)).toHaveText('ranged')
+    await expect(warrior.getByRole('button', { name: /RANGE|MELEE/ })).toHaveCount(0)
+
+    await archer.getByRole('button', { name: 'RANGE' }).click()
+    await expect(archer.getByRole('button', { name: 'MELEE' })).toBeVisible()
+    await expect(calc.dmgToAttacker(0)).not.toHaveText('ranged')
+
+    await warrior.getByRole('button', { name: 'Select unit: Warrior' }).click()
+    await warrior.locator('.unit-select__option').filter({ hasText: 'Catapult' }).click()
+    await expect(warrior.getByRole('button', { name: 'RANGE' })).toBeVisible()
   })
 
   test('Ice Archer freezes the defender for later attacks and frozen can be set initially', async ({ page }) => {

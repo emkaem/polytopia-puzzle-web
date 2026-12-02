@@ -113,6 +113,29 @@ function calcDamageForAttack(
 
 // ── Exported formula functions ─────────────────────────────────────────────
 
+/** Create an attacker with the default options for its unit; ranged units start in ranged mode. */
+export function createAttackerConfig(unitId: string, id: string): AttackerConfig {
+  const unit = UNIT_MAP[unitId] ?? UNIT_MAP['warrior']
+  return {
+    id,
+    unitId: unit.id,
+    name: unit.name,
+    currentHp: unit.maxHealth,
+    maxHp: unit.maxHealth,
+    attack: unit.attack,
+    defence: unit.defence,
+    bonuses: {
+      veteran: false,
+      waterUnitHp: 10,
+      ranged: unit.skills.includes('ranged'),
+      splash: false,
+      stomp: false,
+      tentacles: false,
+      explode: false,
+    },
+  }
+}
+
 /**
  * Calculate the effective defence multiplier for a unit.
  * WALL takes priority over DEF. POISON halves the active multiplier.

@@ -84,7 +84,11 @@ export function UnitCard(props: UnitCardProps) {
         defence: unit.defence,
         bonuses: {
           ...(config as AttackerConfig).bonuses,
-          ranged: hasRanged ? (config as AttackerConfig).bonuses.ranged : false,
+          ranged: hasRanged
+            ? UNIT_MAP[config.unitId]?.skills.includes('ranged')
+              ? (config as AttackerConfig).bonuses.ranged
+              : true
+            : false,
           splash: hasSplash ? (config as AttackerConfig).bonuses.splash : false,
           stomp: hasStomp ? (config as AttackerConfig).bonuses.stomp : false,
           tentacles: hasTentacles ? (config as AttackerConfig).bonuses.tentacles : false,

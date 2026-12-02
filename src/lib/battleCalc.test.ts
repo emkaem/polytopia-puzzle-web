@@ -3,6 +3,7 @@ import { UNIT_MAP } from '../data/units'
 import {
   calcDefMultiplier,
   calcRound,
+  createAttackerConfig,
   simulateBattle,
   type AttackerConfig,
   type DefenderConfig,
@@ -41,6 +42,23 @@ function makeAttacker(unitId: string, overrides: Partial<AttackerConfig> = {}): 
     ...overrides,
   }
 }
+
+// ── createAttackerConfig ───────────────────────────────────────────────────
+
+describe('createAttackerConfig', () => {
+  it('starts ranged units in ranged mode and melee-only units without it', () => {
+    for (const unitId of ['archer', 'catapult', 'bomber', 'iceArcher']) {
+      expect(createAttackerConfig(unitId, 'a').bonuses.ranged, unitId).toBe(true)
+    }
+    for (const unitId of ['warrior', 'jelly', 'giant']) {
+      expect(createAttackerConfig(unitId, 'a').bonuses.ranged, unitId).toBe(false)
+    }
+  })
+
+  it('falls back to a Warrior for unknown units', () => {
+    expect(createAttackerConfig('nope', 'a')).toMatchObject({ unitId: 'warrior', bonuses: { ranged: false } })
+  })
+})
 
 // ── calcDefMultiplier ──────────────────────────────────────────────────────
 

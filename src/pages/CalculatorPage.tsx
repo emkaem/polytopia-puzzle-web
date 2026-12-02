@@ -2,22 +2,11 @@ import { useState, useMemo, useRef, Fragment } from 'react'
 import { UnitCard } from '../components/calculator/UnitCard'
 import { RoundStrip } from '../components/calculator/RoundStrip'
 import { UnitPickerPanel } from '../components/calculator/UnitPickerPanel'
-import { simulateBattle } from '../lib/battleCalc'
+import { simulateBattle, createAttackerConfig } from '../lib/battleCalc'
 import type { DefenderConfig, AttackerConfig } from '../lib/battleCalc'
 import { UNIT_MAP } from '../data/units'
 
 const MAX_ATTACKERS = 30
-
-function makeDefaultAttacker(unitId?: string): AttackerConfig {
-  const unit = unitId ? (UNIT_MAP[unitId] ?? UNIT_MAP['warrior']) : UNIT_MAP['warrior']
-  return {
-    id: `attacker-${Date.now()}`,
-    unitId: unit.id, name: unit.name,
-    currentHp: unit.maxHealth, maxHp: unit.maxHealth,
-    attack: unit.attack, defence: unit.defence,
-    bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: false, stomp: false, tentacles: false, explode: false },
-  }
-}
 
 export function CalculatorPage() {
   const [defender, setDefender] = useState<DefenderConfig | null>(null)
@@ -70,7 +59,7 @@ export function CalculatorPage() {
 
   function addAttacker(unitId?: string) {
     if (attackers.length >= MAX_ATTACKERS) return
-    setAttackers([...attackers, makeDefaultAttacker(unitId)])
+    setAttackers([...attackers, createAttackerConfig(unitId ?? 'warrior', `attacker-${Date.now()}`)])
   }
 
   function removeAttacker(index: number) {
