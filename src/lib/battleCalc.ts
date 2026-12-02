@@ -35,6 +35,8 @@ export interface AttackerBonuses {
   ranged: boolean
   /** Splash attack — half damage, or poison only for Exida */
   splash: boolean
+  /** Stomp movement attack — half damage */
+  stomp: boolean
   /** Jelly movement attack — full damage and no retaliation */
   tentacles: boolean
   /** Explosion attack — half damage and the attacker is destroyed */
@@ -170,7 +172,7 @@ export function calcRound(
     ? attackResult
     : attacker.unitId === 'exida' && attacker.bonuses.splash
     ? 0
-    : attacker.bonuses.splash || attacker.bonuses.explode
+    : attacker.bonuses.splash || attacker.bonuses.stomp || attacker.bonuses.explode
       ? Math.floor(attackResult / 2)
       : attackResult
 

@@ -47,6 +47,7 @@ export function UnitCard(props: UnitCardProps) {
     if (!unit) return
     const hasRanged = unit.skills.includes('ranged')
     const hasSplash = unit.skills.includes('splash')
+    const hasStomp = unit.skills.includes('stomp')
     const hasTentacles = unit.skills.includes('tentacles')
     const hasExplode = unit.skills.includes('explode')
     const waterUnit = isWaterUnit(unit.id)
@@ -85,6 +86,7 @@ export function UnitCard(props: UnitCardProps) {
           ...(config as AttackerConfig).bonuses,
           ranged: hasRanged ? (config as AttackerConfig).bonuses.ranged : false,
           splash: hasSplash ? (config as AttackerConfig).bonuses.splash : false,
+          stomp: hasStomp ? (config as AttackerConfig).bonuses.stomp : false,
           tentacles: hasTentacles ? (config as AttackerConfig).bonuses.tentacles : false,
           explode: hasExplode ? (config as AttackerConfig).bonuses.explode : false,
           veteran: waterUnit ? false : (config as AttackerConfig).bonuses.veteran,
@@ -148,6 +150,7 @@ export function UnitCard(props: UnitCardProps) {
   const unitDef = UNIT_MAP[config.unitId]
   const hasRanged = !!unitDef?.skills.includes('ranged')
   const hasSplash = !!unitDef?.skills.includes('splash')
+  const hasStomp = !!unitDef?.skills.includes('stomp')
   const hasTentacles = !!unitDef?.skills.includes('tentacles')
   const hasExplode = !!unitDef?.skills.includes('explode')
   const hasStiff = !!unitDef?.skills.includes('stiff')
@@ -281,6 +284,14 @@ export function UnitCard(props: UnitCardProps) {
                   title={config.unitId === 'exida' ? 'Splash applies poison without dealing damage' : 'Splash damage — half the attack result, rounded down'}
                   checked={attackerConfig!.bonuses.splash}
                   onChange={(v) => handleAttackerBonusChange('splash', v)}
+                />
+              )}
+              {hasStomp && (
+                <Toggle
+                  label="STOMP"
+                  title="Movement stomp damage — half the attack result, rounded down"
+                  checked={attackerConfig!.bonuses.stomp}
+                  onChange={(v) => handleAttackerBonusChange('stomp', v)}
                 />
               )}
               {hasTentacles && (

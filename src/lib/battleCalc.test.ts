@@ -11,7 +11,7 @@ import {
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 const noBonusDefender = { wall: false, def: false, poisoned: false, frozen: false }
-const noBonusAttacker = { veteran: false, waterUnitHp: 10, ranged: false, splash: false, tentacles: false, explode: false } as const
+const noBonusAttacker = { veteran: false, waterUnitHp: 10, ranged: false, splash: false, stomp: false, tentacles: false, explode: false } as const
 
 function makeDefender(unitId: string, overrides: Partial<DefenderConfig> = {}): DefenderConfig {
   const u = UNIT_MAP[unitId]
@@ -187,6 +187,17 @@ describe('calcRound', () => {
     const defender = makeDefender('warrior')
     expect(calcRound(7, attacker, 10, defender).dmgToDefender).toBe(3)
     expect(calcRound(10, attacker, 10, defender).dmgToDefender).toBe(4)
+  })
+
+  it('Stomp halves damage and rounds down like Splash', () => {
+    const stompAttacker = makeAttacker('juggernaut', {
+      currentHp: 30,
+      bonuses: { ...noBonusAttacker, stomp: true },
+    })
+    const defender = makeDefender('warrior')
+
+    expect(calcRound(30, stompAttacker, 10, defender).dmgToDefender).toBe(5)
+    expect(calcRound(30, makeAttacker('juggernaut', { currentHp: 30 }), 10, defender).dmgToDefender).toBe(11)
   })
 
   it('Jelly tentacles deal full damage without retaliation when used as a movement attack', () => {

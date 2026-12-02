@@ -180,6 +180,10 @@ The defender can be marked as frozen initially. An Ice Archer attack freezes a s
 
 The Jelly's Tentacles damage is modeled at full attack damage, not half damage. When selected for an attacker, it represents the Jelly moving next to an enemy and damaging that target without retaliation. When a Jelly is defending, it damages an adjacent melee attacker before the attack; a ranged attacker does not trigger Tentacles. If the pre-attack damage defeats the attacker, its attack does not occur. The calculator models one target at a time, so each adjacent enemy must be calculated separately.
 
+### Stomp in the calculator
+
+Stomp is an attacker-only movement option. When enabled, it deals half the normal attack result, rounded down, matching the calculator's Splash damage.
+
 ## Retaliation and vision/range
 
 No retaliation occurs when any one of these conditions applies:

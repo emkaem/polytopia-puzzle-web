@@ -59,7 +59,7 @@ export function AttackerList({ attackers, onChange }: AttackerListProps) {
       maxHp: unit.maxHealth,
       attack: unit.attack,
       defence: unit.defence,
-      bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: false, tentacles: false, explode: false },
+      bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: false, stomp: false, tentacles: false, explode: false },
     }])
   }
 
