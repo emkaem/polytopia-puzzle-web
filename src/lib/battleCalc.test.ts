@@ -11,7 +11,7 @@ import {
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 const noBonusDefender = { wall: false, def: false, poisoned: false, frozen: false }
-const noBonusAttacker = { veteran: false, waterUnitHp: 10, ranged: false, splash: false, explode: false } as const
+const noBonusAttacker = { veteran: false, waterUnitHp: 10, ranged: false, splash: false, tentacles: false, explode: false } as const
 
 function makeDefender(unitId: string, overrides: Partial<DefenderConfig> = {}): DefenderConfig {
   const u = UNIT_MAP[unitId]
@@ -126,19 +126,19 @@ describe('calcRound', () => {
   })
 
   it('veteran attacker at full health (15/15) deals same damage as non-veteran (10/10)', () => {
-    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, waterUnitHp: 10, ranged: false, splash: false, explode: false } })
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { ...noBonusAttacker, veteran: true } })
     const result = calcRound(15, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(5)
   })
 
   it('veteran attacker not at max health (10/15) deals less damage (4 HP)', () => {
-    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { veteran: true, waterUnitHp: 10, ranged: false, splash: false, explode: false } })
+    const veteran = makeAttacker('warrior', { maxHp: 15, bonuses: { ...noBonusAttacker, veteran: true } })
     const result = calcRound(10, veteran, 10, makeDefender('warrior'))
     expect(result.dmgToDefender).toBe(4)
   })
 
   it('ranged attacker takes 0 retaliation', () => {
-    const attacker = makeAttacker('archer', { bonuses: { veteran: false, waterUnitHp: 10, ranged: true, splash: false, explode: false } })
+    const attacker = makeAttacker('archer', { bonuses: { ...noBonusAttacker, ranged: true } })
     const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
     expect(result.dmgToAttacker).toBe(0)
@@ -182,11 +182,35 @@ describe('calcRound', () => {
 
   it('rounds splash damage down to whole HP', () => {
     const attacker = makeAttacker('bomber', {
-      bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: true, explode: false },
+      bonuses: { ...noBonusAttacker, splash: true },
     })
     const defender = makeDefender('warrior')
     expect(calcRound(7, attacker, 10, defender).dmgToDefender).toBe(3)
     expect(calcRound(10, attacker, 10, defender).dmgToDefender).toBe(4)
+  })
+
+  it('Jelly tentacles deal full damage without retaliation when used as a movement attack', () => {
+    const attacker = makeAttacker('jelly', { bonuses: { ...noBonusAttacker, tentacles: true } })
+    const result = calcRound(attacker.currentHp, attacker, 10, makeDefender('warrior'))
+    expect(result).toMatchObject({ dmgToDefender: 5, dmgToAttacker: 0, retaliationReason: 'tentacles' })
+  })
+
+  it('a defending Jelly damages a melee attacker before combat and uses its reduced HP', () => {
+    const attacker = makeAttacker('swordsman')
+    const result = calcRound(attacker.currentHp, attacker, 20, makeDefender('jelly'))
+    expect(result).toMatchObject({ dmgToDefender: 7, dmgToAttacker: 4, retaliationReason: 'stiff' })
+  })
+
+  it('defending Jelly tentacles can kill an attacker before it deals damage', () => {
+    const attacker = makeAttacker('warrior', { currentHp: 5 })
+    const result = calcRound(attacker.currentHp, attacker, 20, makeDefender('jelly'))
+    expect(result).toMatchObject({ dmgToDefender: 0, dmgToAttacker: 6, retaliationReason: 'tentacles' })
+  })
+
+  it('ranged attackers do not trigger a defending Jelly’s tentacles', () => {
+    const attacker = makeAttacker('archer', { bonuses: { ...noBonusAttacker, ranged: true } })
+    const result = calcRound(attacker.currentHp, attacker, 20, makeDefender('jelly'))
+    expect(result).toMatchObject({ dmgToDefender: 5, dmgToAttacker: 0, retaliationReason: 'ranged' })
   })
 
   it('Exida splash deals no damage but retains normal retaliation', () => {
@@ -203,7 +227,7 @@ describe('calcRound', () => {
 
   it('rounds explosion damage down to whole HP', () => {
     const attacker = makeAttacker('doomux', {
-      bonuses: { veteran: false, waterUnitHp: 10, ranged: false, splash: false, explode: true },
+      bonuses: { ...noBonusAttacker, explode: true },
     })
     const defender = makeDefender('warrior')
     const result = calcRound(10, attacker, 10, defender)
@@ -230,6 +254,33 @@ describe('calcRound', () => {
 // ── simulateBattle ─────────────────────────────────────────────────────────
 
 describe('simulateBattle', () => {
+  it('resolves a Jelly attacking a Jelly after the defender’s tentacle hit', () => {
+    const results = simulateBattle(
+      [makeAttacker('jelly')],
+      makeDefender('jelly'),
+    )
+    expect(results[0]).toMatchObject({
+      dmgToDefender: 4,
+      dmgToAttacker: 5,
+      defenderHpAfter: 16,
+      attackerHpAfter: 15,
+      retaliationReason: 'stiff',
+    })
+  })
+
+  it('resolves defending Jelly tentacles before the attacker starts combat', () => {
+    const results = simulateBattle(
+      [makeAttacker('warrior', { currentHp: 5 })],
+      makeDefender('jelly'),
+    )
+    expect(results[0]).toMatchObject({
+      dmgToDefender: 0,
+      defenderHpAfter: 20,
+      attackerHpAfter: 0,
+      retaliationReason: 'tentacles',
+    })
+  })
+
   it('prevents retaliation on the Ice Archer attack and later attacks without changing defence', () => {
     const defender = makeDefender('giant')
     const archer = makeAttacker('iceArcher')

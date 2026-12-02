@@ -99,7 +99,7 @@ import boomchiDefImg from '../units-defender/Xin-xi_default_Boomchi.png'
 import mantisDefImg from '../units-defender/Xin-xi_default_Mantis.png'
 import livingIslandDefImg from '../units-defender/Xin-xi_default_Island.png'
 
-export type Skill = 'fortify' | 'stiff' | 'surprise' | 'static' | 'persist' | 'splash' | 'stomp' | 'ranged' | 'freeze' | 'poison' | 'double attack' | 'explode'
+export type Skill = 'fortify' | 'stiff' | 'surprise' | 'static' | 'persist' | 'splash' | 'stomp' | 'tentacles' | 'ranged' | 'freeze' | 'poison' | 'double attack' | 'explode'
 export type Tribe = 'normal' | 'cymanti' | 'aquarion' | 'elyrion' | 'polaris'
 
 export interface UnitDefinition {
@@ -255,7 +255,7 @@ export const UNITS: UnitDefinition[] = [
     maxHealth: 20,
     attack: 2,
     defence: 2,
-    skills: ['static', 'stiff'],
+    skills: ['static', 'stiff', 'tentacles'],
     image: jellyImg,
     defenderImage: jellyDefImg,
     tribe: 'aquarion',

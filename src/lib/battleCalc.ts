@@ -35,6 +35,8 @@ export interface AttackerBonuses {
   ranged: boolean
   /** Splash attack — half damage, or poison only for Exida */
   splash: boolean
+  /** Jelly movement attack — full damage and no retaliation */
+  tentacles: boolean
   /** Explosion attack — half damage and the attacker is destroyed */
   explode: boolean
 }
@@ -78,7 +80,7 @@ export interface RoundResult {
   /** Whether the defender was frozen when this round began */
   defenderFrozenBefore: boolean
   /** Reason retaliation was prevented, or null when retaliation occurred */
-  retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | 'frozen' | null
+  retaliationReason: 'killed' | 'ranged' | 'stiff' | 'surprise' | 'frozen' | 'tentacles' | null
 }
 
 // ── Internal helpers ───────────────────────────────────────────────────────
@@ -86,6 +88,25 @@ export interface RoundResult {
 /** Polytopia-safe rounding: avoids floating-point drift seen in the original. */
 function polyRound(x: number): number {
   return Math.round(x + 1e-10)
+}
+
+function calcDamageForAttack(
+  attackerCurrentHp: number,
+  attackerMaxHp: number,
+  attackerAttack: number,
+  defenderCurrentHp: number,
+  defenderMaxHp: number,
+  defenderDefence: number,
+  defenceMultiplier: number,
+): { attackDamage: number; retaliationDamage: number } {
+  const attackForce = (attackerCurrentHp / attackerMaxHp) * attackerAttack
+  const defenceForce = (defenderCurrentHp / defenderMaxHp) * defenderDefence * defenceMultiplier
+  const totalDamage = attackForce + defenceForce
+
+  return {
+    attackDamage: polyRound((attackForce / totalDamage) * attackerAttack * 4.5),
+    retaliationDamage: polyRound((defenceForce / totalDamage) * defenderDefence * 4.5),
+  }
 }
 
 // ── Exported formula functions ─────────────────────────────────────────────
@@ -118,42 +139,66 @@ export function calcRound(
     return { dmgToDefender: 0, dmgToAttacker: 0, retaliationReason: 'killed' }
   }
 
+  const defenderHasTentacles = !!UNIT_MAP[defender.unitId]?.skills.includes('tentacles')
+  const tentaclesDamage = defenderHasTentacles && !attacker.bonuses.ranged
+    ? calcDamageForAttack(
+      defenderCurrentHp,
+      defender.maxHp,
+      defender.attack,
+      attackerCurrentHp,
+      attacker.maxHp,
+      attacker.defence,
+      1,
+    ).attackDamage
+    : 0
+  const attackerHpAfterTentacles = Math.max(0, attackerCurrentHp - tentaclesDamage)
+  if (attackerHpAfterTentacles <= 0) {
+    return { dmgToDefender: 0, dmgToAttacker: tentaclesDamage, retaliationReason: 'tentacles' }
+  }
+
   const defMultiplier = calcDefMultiplier(defender.bonuses)
-
-  const attackForce = (attackerCurrentHp / attacker.maxHp) * attacker.attack
-  const defenceForce = (defenderCurrentHp / defender.maxHp) * defender.defence * defMultiplier
-  const totalDamage = attackForce + defenceForce
-
-  const attackResult = polyRound((attackForce / totalDamage) * attacker.attack * 4.5)
-  const dmgToDefender = attacker.unitId === 'exida' && attacker.bonuses.splash
+  const { attackDamage: attackResult, retaliationDamage } = calcDamageForAttack(
+    attackerHpAfterTentacles,
+    attacker.maxHp,
+    attacker.attack,
+    defenderCurrentHp,
+    defender.maxHp,
+    defender.defence,
+    defMultiplier,
+  )
+  const dmgToDefender = attacker.bonuses.tentacles
+    ? attackResult
+    : attacker.unitId === 'exida' && attacker.bonuses.splash
     ? 0
     : attacker.bonuses.splash || attacker.bonuses.explode
       ? Math.floor(attackResult / 2)
       : attackResult
 
+  if (attacker.bonuses.tentacles) {
+    return { dmgToDefender, dmgToAttacker: tentaclesDamage, retaliationReason: 'tentacles' }
+  }
+
   if (dmgToDefender >= defenderCurrentHp) {
-    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'killed' }
+    return { dmgToDefender, dmgToAttacker: tentaclesDamage, retaliationReason: 'killed' }
   }
 
   if (defender.bonuses.frozen || attacker.unitId === 'iceArcher') {
-    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'frozen' }
+    return { dmgToDefender, dmgToAttacker: tentaclesDamage, retaliationReason: 'frozen' }
   }
 
   if (attacker.bonuses.ranged) {
-    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'ranged' }
+    return { dmgToDefender, dmgToAttacker: tentaclesDamage, retaliationReason: 'ranged' }
   }
 
   if (UNIT_MAP[defender.unitId]?.skills.includes('stiff')) {
-    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'stiff' }
+    return { dmgToDefender, dmgToAttacker: tentaclesDamage, retaliationReason: 'stiff' }
   }
 
   if (UNIT_MAP[attacker.unitId]?.skills.includes('surprise')) {
-    return { dmgToDefender, dmgToAttacker: 0, retaliationReason: 'surprise' }
+    return { dmgToDefender, dmgToAttacker: tentaclesDamage, retaliationReason: 'surprise' }
   }
 
-  const dmgToAttacker = polyRound((defenceForce / totalDamage) * defender.defence * 4.5)
-
-  return { dmgToDefender, dmgToAttacker, retaliationReason: null }
+  return { dmgToDefender, dmgToAttacker: tentaclesDamage + retaliationDamage, retaliationReason: null }
 }
 
 /**

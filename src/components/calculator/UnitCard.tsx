@@ -47,6 +47,7 @@ export function UnitCard(props: UnitCardProps) {
     if (!unit) return
     const hasRanged = unit.skills.includes('ranged')
     const hasSplash = unit.skills.includes('splash')
+    const hasTentacles = unit.skills.includes('tentacles')
     const hasExplode = unit.skills.includes('explode')
     const waterUnit = isWaterUnit(unit.id)
     const waterUnitHp = waterUnit ? (attackerConfig?.bonuses.waterUnitHp ?? 10) : 10
@@ -84,6 +85,7 @@ export function UnitCard(props: UnitCardProps) {
           ...(config as AttackerConfig).bonuses,
           ranged: hasRanged ? (config as AttackerConfig).bonuses.ranged : false,
           splash: hasSplash ? (config as AttackerConfig).bonuses.splash : false,
+          tentacles: hasTentacles ? (config as AttackerConfig).bonuses.tentacles : false,
           explode: hasExplode ? (config as AttackerConfig).bonuses.explode : false,
           veteran: waterUnit ? false : (config as AttackerConfig).bonuses.veteran,
           waterUnitHp,
@@ -146,6 +148,7 @@ export function UnitCard(props: UnitCardProps) {
   const unitDef = UNIT_MAP[config.unitId]
   const hasRanged = !!unitDef?.skills.includes('ranged')
   const hasSplash = !!unitDef?.skills.includes('splash')
+  const hasTentacles = !!unitDef?.skills.includes('tentacles')
   const hasExplode = !!unitDef?.skills.includes('explode')
   const hasStiff = !!unitDef?.skills.includes('stiff')
   const hasSurprise = !!unitDef?.skills.includes('surprise')
@@ -280,6 +283,14 @@ export function UnitCard(props: UnitCardProps) {
                   onChange={(v) => handleAttackerBonusChange('splash', v)}
                 />
               )}
+              {hasTentacles && (
+                <Toggle
+                  label="TENTACLES"
+                  title="Movement tentacle damage — full attack damage to each adjacent enemy; no retaliation. Tentacles do not stack when multiple Jellies cover the same tile."
+                  checked={attackerConfig!.bonuses.tentacles}
+                  onChange={(v) => handleAttackerBonusChange('tentacles', v)}
+                />
+              )}
               {hasExplode && (
                 <Toggle
                   label="EXPLODE"
@@ -291,6 +302,7 @@ export function UnitCard(props: UnitCardProps) {
             </>
           )}
           {isDefender && hasStiff && <span className="unit-card__skill" title="Stiff — this defending unit deals no retaliation">STIFF</span>}
+          {isDefender && hasTentacles && <span className="unit-card__skill" title="Tentacles — damages an adjacent melee attacker before combat. Multiple Jellies' Tentacles do not stack on the same tile.">TENTACLES</span>}
           {!isDefender && hasSurprise && <span className="unit-card__skill" title="Surprise — defending units deal no retaliation">SURPRISE</span>}
           {!isDefender && hasPoison && <span className="unit-card__skill unit-card__skill--active" tabIndex={0} title="Poison — attacks poison the defender, reducing defence by 50% for subsequent attacks, including any WALL or defence bonus. Movement is reduced by 1 (minimum 1). The first heal only removes poison; it restores no HP.">POISON</span>}
           {!isDefender && config.unitId === 'iceArcher' && <span className="unit-card__skill unit-card__skill--active" tabIndex={0} title="Freeze — the defender cannot retaliate against this attack or subsequent attacks. Defence is unchanged.">FREEZE</span>}

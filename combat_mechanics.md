@@ -176,6 +176,10 @@ The calculator halves the active defence multiplier when poisoned, including WAL
 
 The defender can be marked as frozen initially. An Ice Archer attack freezes a surviving defender and prevents retaliation on that attack. A frozen defender does not retaliate against subsequent attacks, but its defence and damage taken are unchanged. Freeze persists for the rest of the simulated sequence. Movement-based freezing is not simulated.
 
+### Tentacles in the calculator
+
+The Jelly's Tentacles damage is modeled at full attack damage, not half damage. When selected for an attacker, it represents the Jelly moving next to an enemy and damaging that target without retaliation. When a Jelly is defending, it damages an adjacent melee attacker before the attack; a ranged attacker does not trigger Tentacles. If the pre-attack damage defeats the attacker, its attack does not occur. The calculator models one target at a time, so each adjacent enemy must be calculated separately.
+
 ## Retaliation and vision/range
 
 No retaliation occurs when any one of these conditions applies:

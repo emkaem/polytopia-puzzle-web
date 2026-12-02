@@ -28,8 +28,9 @@ export function RoundStrip({ round, attacker, defHpBefore, defenderMaxHp, skippe
     stiff: 'stiff',
     surprise: 'surprise',
     frozen: 'frozen',
+    tentacles: 'tentacles',
   }
-  const noRetaliationLabel = attacker.bonuses.explode ? 'explode' : round.retaliationReason
+  const noRetaliationLabel = attacker.bonuses.explode ? 'explode' : round.dmgToAttacker === 0 && round.retaliationReason
     ? retaliationLabels[round.retaliationReason]
     : null
 
