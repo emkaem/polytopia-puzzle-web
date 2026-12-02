@@ -1019,7 +1019,8 @@ a:hover {
   white-space: nowrap;
 }
 
-.round-strip__dmg--hit {
+.round-strip__dmg--hit,
+.round-strip__dmg--defeated {
   color: #e05555;
 }
 

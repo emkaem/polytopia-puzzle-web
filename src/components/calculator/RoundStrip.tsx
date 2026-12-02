@@ -38,6 +38,25 @@ export function RoundStrip({ round, attacker, defHpBefore, defenderMaxHp, skippe
     return pct > 50 ? 'var(--color-accent)' : pct > 25 ? 'var(--color-accent-warm)' : '#e05555'
   }
 
+  if (round.retaliationReason === 'killed' && round.dmgToAttacker === 0 && defDefeated && !attacker.bonuses.explode) {
+    return (
+      <div className="round-strip">
+        <div className="round-strip__side round-strip__side--defender">
+          <span className="round-strip__dmg round-strip__dmg--defeated">defender defeated</span>
+          <span className="round-strip__dmg round-strip__dmg--hit">
+            −{round.dmgToDefender}
+            {round.poisonApplied && <span className="round-strip__poison" title="Poison applied to defender"> POIS</span>}
+          </span>
+          <div className="round-strip__bar-wrap">
+            <div className="round-strip__bar-before" style={{ width: `${(defHpBefore / defenderMaxHp) * 100}%` }} />
+            <div className="round-strip__bar-after" style={{ width: `${defPct}%`, background: barColor(defPct) }} />
+          </div>
+          <span className="round-strip__hp round-strip__hp--dead">✕</span>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="round-strip">
       {/* Attacker side (left) */}
