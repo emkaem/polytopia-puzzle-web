@@ -3,6 +3,40 @@ import { DamageCalculatorPage } from '../../page-objects/DamageCalculatorPage'
 
 
 test.describe('Damage Calculator v116', () => {
+  test('first attacker and defender share a row height without overlapping later results', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Defender').click()
+    await calc.defenderPickerButton('Raft').click()
+
+    async function checkAlignment(hasSecondAttacker: boolean) {
+      for (const width of [960, 1280]) {
+        await page.setViewportSize({ width, height: 900 })
+        const attacker = (await calc.attackerCardAt(0).locator('.unit-card').boundingBox())!
+        const defender = (await calc.defenderCard.locator('.unit-card').boundingBox())!
+        const firstResult = (await calc.roundStripAt(0).boundingBox())!
+        expect(attacker.y).toBeCloseTo(defender.y, 0)
+        expect(attacker.height).toBeCloseTo(defender.height, 0)
+        expect(firstResult.y).toBeCloseTo(attacker.y, 0)
+        if (hasSecondAttacker) {
+          const secondAttacker = (await calc.attackerCardAt(1).locator('.unit-card').boundingBox())!
+          const secondResult = (await calc.roundStripAt(1).boundingBox())!
+          expect(secondResult.y).toBeCloseTo(secondAttacker.y, 0)
+          expect(secondResult.y).toBeGreaterThanOrEqual(defender.y + defender.height)
+        }
+      }
+    }
+
+    await checkAlignment(false)
+    await calc.attackerPickerButton('Dagger').click()
+    await checkAlignment(true)
+
+    await calc.attackerCardAt(0).getByRole('button', { name: 'Select unit: Defender' }).click()
+    await calc.attackerCardAt(0).locator('.unit-select__option').filter({ hasText: 'Bomber' }).click()
+    await calc.defenderPickerButton('Warrior').click()
+    await checkAlignment(true)
+  })
+
   test('wall bonus is available only to defenders with Fortify', async ({ page }) => {
     const calc = new DamageCalculatorPage(page)
     await calc.goto()

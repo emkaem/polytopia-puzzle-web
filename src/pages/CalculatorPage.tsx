@@ -89,9 +89,6 @@ export function CalculatorPage() {
 
   // ── Render ────────────────────────────────────────────────────────────
 
-  // Defender spans all attacker rows; at least 1 row so the cell is visible
-  const defenderRowSpan = Math.max(attackers.length, 1)
-
   return (
     <main className="page calculator-page">
       <div className="section-header">
@@ -115,7 +112,7 @@ export function CalculatorPage() {
         Shared grid: 3 cols × (1 header row + N attacker rows)
         Col 1: attacker cards
         Col 2: round strips (one per attacker row)
-        Col 3: defender (spans all content rows)
+        Col 3: defender (first content row)
       */}
       <div
         className="calc-grid"
@@ -129,11 +126,7 @@ export function CalculatorPage() {
         <div className="calc-grid__header">Result</div>
         <div className="calc-grid__header">Defender</div>
 
-        {/* Defender spans all attacker rows on desktop. */}
-        <div
-          className="calc-grid__defender-cell"
-          style={{ gridRow: `2 / span ${defenderRowSpan}` }}
-        >
+        <div className="calc-grid__defender-cell">
           <div className="calc-grid__mobile-heading">
             <h2>Defender</h2>
           </div>

@@ -479,7 +479,8 @@ a:hover {
 /*
   Shared grid: 3 columns, N+2 rows.
   Row 1:   column headers
-  Row 2…N+1: [attacker card] [round strip] [defender spans all]
+  Row 2:     [attacker card] [round strip] [defender]
+  Row 3…N+1: [attacker card] [round strip] [—]
   Row N+2: [add button]      [—]
 */
 .calc-grid {
@@ -547,11 +548,22 @@ a:hover {
   grid-column: 1;
 }
 
-/* Defender cell: col 3, spans all attacker rows via inline style */
+/* Defender cell: col 3, first attacker row */
 .calc-grid__defender-cell {
   grid-column: 3;
-  grid-row: 2; /* overridden by inline style for span */
-  align-self: start;
+  grid-row: 2;
+}
+
+@media (min-width: 861px) {
+  .calc-grid__attacker-cell {
+    align-self: stretch;
+    align-items: stretch;
+  }
+
+  .calc-grid__defender-cell {
+    align-self: stretch;
+    display: flex;
+  }
 }
 
 @media (max-width: 860px) {
