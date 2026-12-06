@@ -216,7 +216,6 @@ export function UnitCard(props: UnitCardProps) {
           <div className="unit-card__stats">
             <span className="unit-card__stat" title="Attack">⚔ {unitDef?.attack ?? config.attack}</span>
             <span className="unit-card__stat" title="Defence">🛡 {unitDef?.defence ?? config.defence}</span>
-            <span className="unit-card__stat" title={`Max HP: ${config.maxHp}`}>❤ {config.maxHp}</span>
           </div>
         </div>
 

@@ -3,6 +3,27 @@ import { DamageCalculatorPage } from '../../page-objects/DamageCalculatorPage'
 
 
 test.describe('Damage Calculator v116', () => {
+  test('cards show maximum HP alongside the HP control, not in the header', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Warrior').click()
+    await calc.defenderPickerButton('Scout').click()
+
+    const attacker = calc.attackerCardAt(0)
+    const defender = calc.defenderCard
+    for (const card of [attacker, defender]) {
+      await expect(card.locator('.unit-card__stat')).toHaveCount(2)
+      await expect(card.locator('.unit-card__hp-max')).toHaveText('/ 10')
+      await expect(card.locator('input[type="number"]')).toHaveValue('10')
+    }
+
+    await attacker.getByRole('button', { name: 'VETERAN' }).click()
+    await expect(attacker.locator('.unit-card__hp-max')).toHaveText('/ 15')
+    await defender.getByRole('group', { name: 'Water unit maximum HP' })
+      .getByRole('button', { name: '20', exact: true }).click()
+    await expect(defender.locator('.unit-card__hp-max')).toHaveText('/ 20')
+  })
+
   test('first attacker and defender share a row height without overlapping later results', async ({ page }) => {
     const calc = new DamageCalculatorPage(page)
     await calc.goto()
