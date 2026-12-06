@@ -577,6 +577,7 @@ a:hover {
 /* ── Unit card ────────────────────────────────────────────────────────────── */
 
 .unit-card {
+  position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 10px;
@@ -610,18 +611,6 @@ a:hover {
 }
 .unit-card__sprite-area[draggable='true']:active {
   cursor: grabbing;
-}
-
-.unit-card__sprite-area .unit-card__drag-handle {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-.unit-card__sprite-area .unit-card__remove {
-  position: absolute;
-  top: 0;
-  right: 0;
 }
 
 /* Unit sprite — fills the left column width, height auto */
@@ -774,20 +763,29 @@ a:hover {
 }
 
 .unit-card__remove {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
   flex-shrink: 0;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
-  color: var(--color-text-muted);
+  color: #f06e6e;
   font-size: 1.05rem;
-  padding: 3px 8px;
+  padding: 4px 6px;
+  min-width: 40px;
+  min-height: 40px;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
   cursor: pointer;
   line-height: 1;
   font-family: var(--font-sans);
   transition: color 0.12s, border-color 0.12s;
 }
 .unit-card__remove:hover {
-  color: #e05555;
+  color: #ff9999;
   border-color: rgba(224, 85, 85, 0.4);
 }
 
@@ -1479,20 +1477,6 @@ a:hover {
   .unit-card__unit-img {
     width: 56px;
     height: 56px;
-  }
-
-  .unit-card__remove {
-    min-width: 40px;
-    min-height: 40px;
-  }
-
-  .unit-card__sprite-area .unit-card__drag-handle {
-    display: none;
-  }
-
-  .unit-card__sprite-area .unit-card__remove {
-    left: 0;
-    right: auto;
   }
 
   .unit-card__header {

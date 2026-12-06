@@ -166,6 +166,17 @@ export function UnitCard(props: UnitCardProps) {
 
   return (
     <div className={`unit-card unit-card--${role}`}>
+      {onRemove && (
+        <button
+          type="button"
+          className="unit-card__remove"
+          onClick={onRemove}
+          aria-label="Remove attacker"
+          title="Remove attacker"
+        >
+          ✕
+        </button>
+      )}
       {/* Sprite column — left, stretches to full card height */}
       <div
         className="unit-card__sprite-area"
@@ -173,9 +184,6 @@ export function UnitCard(props: UnitCardProps) {
         onDragStart={onDragStart}
         style={onDragStart ? { cursor: 'grab' } : undefined}
       >
-        {onDragStart && (
-          <span className="unit-card__drag-handle" title="Drag to reorder">⠿</span>
-        )}
         {unitDef && (
           <img
             src={isDefender ? unitDef.defenderImage : unitDef.image}
@@ -183,17 +191,6 @@ export function UnitCard(props: UnitCardProps) {
             className={`unit-card__unit-img${isDefender ? ' unit-card__unit-img--flipped' : ''}`}
             draggable={false}
           />
-        )}
-        {onRemove && (
-          <button
-            type="button"
-            className="unit-card__remove"
-            onClick={onRemove}
-            onMouseDown={(e) => e.stopPropagation()}
-            title="Remove attacker"
-          >
-            ✕
-          </button>
         )}
       </div>
 

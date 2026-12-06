@@ -3,6 +3,35 @@ import { DamageCalculatorPage } from '../../page-objects/DamageCalculatorPage'
 
 
 test.describe('Damage Calculator v116', () => {
+  test('attacker cards can still be dragged and removed with the red button', async ({ page }) => {
+    const calc = new DamageCalculatorPage(page)
+    await calc.goto()
+    await calc.attackerPickerButton('Warrior').click()
+    await calc.attackerPickerButton('Archer').click()
+
+    const first = calc.attackerCardAt(0)
+    const remove = first.getByRole('button', { name: 'Remove attacker' })
+    await expect(first.locator('.unit-card__drag-handle')).toHaveCount(0)
+    await expect(remove).toHaveCSS('color', 'rgb(240, 110, 110)')
+    const bounds = await remove.boundingBox()
+    expect(bounds!.width).toBeGreaterThanOrEqual(40)
+    expect(bounds!.height).toBeGreaterThanOrEqual(40)
+    const offset = await remove.evaluate((button) => {
+      const card = button.closest('.unit-card')!.getBoundingClientRect()
+      const buttonBounds = button.getBoundingClientRect()
+      return { left: buttonBounds.left - card.left, top: buttonBounds.top - card.top }
+    })
+    expect(offset).toEqual({ left: 1, top: 1 })
+
+    await first.locator('.unit-card__sprite-area').dragTo(calc.attackerCardAt(1), {
+      sourcePosition: { x: 70, y: 50 },
+    })
+    await expect(first.getByRole('button', { name: 'Select unit: Archer' })).toBeVisible()
+    await first.getByRole('button', { name: 'Remove attacker' }).click()
+    await expect(calc.attackerCardAt(0).getByRole('button', { name: 'Select unit: Warrior' })).toBeVisible()
+    await expect(calc.attackerCardAt(1)).toHaveCount(0)
+  })
+
   test('cards show maximum HP alongside the HP control, not in the header', async ({ page }) => {
     const calc = new DamageCalculatorPage(page)
     await calc.goto()

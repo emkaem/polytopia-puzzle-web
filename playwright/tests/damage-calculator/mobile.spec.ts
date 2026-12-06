@@ -10,12 +10,13 @@ test('mobile setup, unit selection and attack order work with touch', async ({ p
   await expect(page.getByText('Choose an attacker above to get started.')).toBeVisible()
   await calc.attackerPickerButton('Warrior').tap()
   await calc.attackerPickerButton('Archer').tap()
-  await expect(calc.attackerCardAt(0).locator('.unit-card__drag-handle')).toBeHidden()
+  await expect(calc.attackerCardAt(0).locator('.unit-card__drag-handle')).toHaveCount(0)
   const removePosition = await calc.attackerCardAt(0).locator('.unit-card__remove').evaluate((button) => {
-    const sprite = button.closest('.unit-card__sprite-area')!.getBoundingClientRect()
-    return button.getBoundingClientRect().left - sprite.left
+    const card = button.closest('.unit-card')!.getBoundingClientRect()
+    const bounds = button.getBoundingClientRect()
+    return { left: bounds.left - card.left, top: bounds.top - card.top }
   })
-  expect(removePosition).toBe(0)
+  expect(removePosition).toEqual({ left: 1, top: 1 })
   await page.getByRole('button', { name: 'Set defender', exact: true }).tap()
   await calc.defenderPickerButton('Giant').tap()
   await expect(calc.roundStripAt(0)).toBeVisible()
@@ -95,10 +96,11 @@ test('mobile picker shows selected counts and fits filters on one line', async (
 
   await page.setViewportSize({ width: 1000, height: 812 })
   await expect(warrior.locator('.unit-picker__tile-name')).toBeVisible()
-  await expect(calc.attackerCardAt(0).locator('.unit-card__drag-handle')).toBeVisible()
+  await expect(calc.attackerCardAt(0).locator('.unit-card__drag-handle')).toHaveCount(0)
   const desktopRemovePosition = await calc.attackerCardAt(0).locator('.unit-card__remove').evaluate((button) => {
-    const sprite = button.closest('.unit-card__sprite-area')!.getBoundingClientRect()
-    return sprite.right - button.getBoundingClientRect().right
+    const card = button.closest('.unit-card')!.getBoundingClientRect()
+    const bounds = button.getBoundingClientRect()
+    return { left: bounds.left - card.left, top: bounds.top - card.top }
   })
-  expect(desktopRemovePosition).toBe(0)
+  expect(desktopRemovePosition).toEqual({ left: 1, top: 1 })
 })
